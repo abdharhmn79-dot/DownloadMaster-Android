@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_title">الملفات</string>
+    <string name="files_empty_title">لا توجد ملفات بعد</string>
+    <string name="files_empty_body">ستظهر الملفات المنزّلة هنا.</string>
+    <string name="files_delete">حذف الملف</string>
+    <string name="files_confirm">حذف</string>
+    <string name="files_cancel">إلغاء</string>
+    <string name="files_no_app">لا يوجد تطبيق يفتح هذا الملف.</string>
+</resources>

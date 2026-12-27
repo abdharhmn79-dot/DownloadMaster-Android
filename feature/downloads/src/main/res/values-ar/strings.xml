@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">التنزيلات</string>
+    <string name="downloads_add">إضافة رابط</string>
+    <string name="downloads_url">رابط الملف</string>
+    <string name="downloads_confirm">إضافة إلى القائمة</string>
+    <string name="downloads_checking">جارٍ الفحص…</string>
+    <string name="downloads_cancel">إلغاء</string>
+    <string name="downloads_remove">حذف التنزيل</string>
+    <string name="downloads_empty_title">لا توجد تنزيلات هنا</string>
+    <string name="downloads_empty_body">أضف رابطاً أو اختر ملفاً من المتصفح.</string>
+    <string name="downloads_unknown_size">حجم غير معروف</string>
+    <string name="downloads_row_meta">%1$s، %2$s</string>
+    <string name="downloads_filter_all">الكل</string>
+    <string name="downloads_filter_unfinished">غير مكتملة</string>
+    <string name="downloads_filter_completed">مكتملة</string>
+    <string name="status_queued">في قائمة الانتظار</string>
+    <string name="status_downloading">جارٍ التنزيل</string>
+    <string name="status_paused">متوقف مؤقتاً</string>
+    <string name="status_completed">مكتمل</string>
+    <string name="status_failed">فشل</string>
+    <string name="url_empty">أدخل رابطاً.</string>
+    <string name="url_invalid">هذا الرابط غير صالح.</string>
+    <string name="url_scheme">تُدعم روابط http وhttps فقط.</string>
+    <string name="url_torrent">روابط التورنت وMagnet غير مدعومة.</string>
+</resources>

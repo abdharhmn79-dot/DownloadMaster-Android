@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_add">Add link</string>
+    <string name="downloads_url">File link</string>
+    <string name="downloads_confirm">Add to queue</string>
+    <string name="downloads_checking">Checking…</string>
+    <string name="downloads_cancel">Cancel</string>
+    <string name="downloads_remove">Remove download</string>
+    <string name="downloads_empty_title">No downloads here</string>
+    <string name="downloads_empty_body">Add a link, or pick a file from the browser.</string>
+    <string name="downloads_unknown_size">Unknown size</string>
+    <string name="downloads_row_meta">%1$s, %2$s</string>
+    <string name="downloads_filter_all">All</string>
+    <string name="downloads_filter_unfinished">Unfinished</string>
+    <string name="downloads_filter_completed">Completed</string>
+    <string name="status_queued">In queue</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_failed">Failed</string>
+    <string name="url_empty">Enter a link.</string>
+    <string name="url_invalid">This link is not valid.</string>
+    <string name="url_scheme">Only http and https links are supported.</string>
+    <string name="url_torrent">Torrent and magnet links are not supported.</string>
+</resources>

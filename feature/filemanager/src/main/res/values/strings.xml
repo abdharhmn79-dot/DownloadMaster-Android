@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_title">Files</string>
+    <string name="files_empty_title">No files yet</string>
+    <string name="files_empty_body">Downloaded files will appear here.</string>
+    <string name="files_delete">Delete file</string>
+    <string name="files_confirm">Delete</string>
+    <string name="files_cancel">Cancel</string>
+    <string name="files_no_app">No app can open this file.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address">Search or enter address</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_start_title">Browse to a file</string>
+    <string name="browser_start_body">When a page offers a download, you can add it to the queue.</string>
+    <string name="browser_confirm_title">Add this file?</string>
+    <string name="browser_add">Add to queue</string>
+    <string name="browser_cancel">Cancel</string>
+    <string name="browser_added">Added to the queue.</string>
+    <string name="browser_rejected">This link type is not supported.</string>
+    <string name="browser_ok">OK</string>
+</resources>

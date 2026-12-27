@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address">ابحث أو أدخل العنوان</string>
+    <string name="browser_reload">إعادة التحميل</string>
+    <string name="browser_start_title">تصفّح للوصول إلى ملف</string>
+    <string name="browser_start_body">عندما تعرض صفحة ملفاً للتنزيل يمكنك إضافته إلى القائمة.</string>
+    <string name="browser_confirm_title">إضافة هذا الملف؟</string>
+    <string name="browser_add">إضافة إلى القائمة</string>
+    <string name="browser_cancel">إلغاء</string>
+    <string name="browser_added">أُضيف إلى قائمة الانتظار.</string>
+    <string name="browser_rejected">هذا النوع من الروابط غير مدعوم.</string>
+    <string name="browser_ok">حسناً</string>
+</resources>

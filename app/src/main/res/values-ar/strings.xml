@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DownloadMaster</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_browser">المتصفح</string>
+    <string name="nav_files">الملفات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="home_waiting">تنزيلات غير مكتملة</string>
+    <string name="home_completed">المكتملة: %1$d</string>
+    <string name="home_storage">المتاح %1$s من %2$s</string>
+    <string name="home_add">إدارة التنزيلات</string>
+    <string name="home_browse">فتح المتصفح</string>
+</resources>

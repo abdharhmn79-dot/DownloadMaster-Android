@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_system">System</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_arabic">العربية</string>
+    <string name="settings_english">English</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_engine_note">Saved now; applied once the download engine is added.</string>
+    <string name="settings_wifi_only">Download on Wi-Fi only</string>
+    <string name="settings_concurrent">Simultaneous downloads</string>
+</resources>
