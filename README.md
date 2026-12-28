@@ -18,6 +18,8 @@ The APK is written to `app/build/outputs/apk/debug/`.
 |---|---|
 | `:app` | Splash, home, bottom navigation |
 | `:core:common` | Domain models, repository contracts, add-download use case |
+| `:core:engine` | Download engine: parts, resume, retries, queue (plain Kotlin, tested) |
+| `:core:background` | Foreground service, resume job, network monitor, folder publishing |
 | `:core:database` | Room tables and repository implementations |
 | `:core:network` | OkHttp + Retrofit file inspection |
 | `:core:storage` | App download folder |
@@ -32,5 +34,14 @@ The APK is written to `app/build/outputs/apk/debug/`.
 | `:feature:settings` | Theme, language, download preferences |
 | `:feature:cloud` | Provider contract only |
 
+## Engine tests
+```
+./gradlew :core:engine:test
+```
+The tests run a real HTTP/HTTPS server on localhost, including a killed-process resume.
+
 ## Status
-Phase 1 (foundation). There is no download engine yet: links are inspected and queued.
+Phase 2 (download engine). Limits:
+- Without an ETag or Last-Modified, an interrupted download starts over.
+- Android 15+ limits background data-sync services to 6 hours a day.
+- Downloads saved to a chosen folder are opened from the Downloads screen, not the Files screen.

@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         QueueItemEntity::class,
         ErrorLogEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

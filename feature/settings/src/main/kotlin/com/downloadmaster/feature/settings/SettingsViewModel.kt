@@ -26,6 +26,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repository.setWifiOnly(enabled) }
     }
 
+    fun setDefaultConnections(count: Int) {
+        viewModelScope.launch { repository.setDefaultConnections(count) }
+    }
+
     fun setMaxConcurrent(count: Int) {
         viewModelScope.launch { repository.setMaxConcurrent(count) }
     }

@@ -20,6 +20,45 @@ interface DownloadDao {
 
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("UPDATE downloads SET status = :status, errorCode = :code, errorDetail = :detail, updatedAt = :now WHERE id = :id")
+    suspend fun setStatus(id: Long, status: String, code: String?, detail: String?, now: Long)
+
+    @Query(
+        "UPDATE downloads SET fileName = :fileName, mimeType = :mimeType, category = :category, " +
+            "totalBytes = :totalBytes, supportsRanges = :supportsRanges, etag = :etag, " +
+            "lastModified = :lastModified, updatedAt = :now WHERE id = :id",
+    )
+    suspend fun setMetadata(
+        id: Long,
+        fileName: String,
+        mimeType: String?,
+        category: String,
+        totalBytes: Long?,
+        supportsRanges: Boolean,
+        etag: String?,
+        lastModified: String?,
+        now: Long,
+    )
+
+    @Query("UPDATE downloads SET downloadedBytes = :bytes, updatedAt = :now WHERE id = :id")
+    suspend fun setDownloaded(id: Long, bytes: Long, now: Long)
+
+    @Query("UPDATE downloads SET startedAt = :time WHERE id = :id")
+    suspend fun setStarted(id: Long, time: Long)
+
+    @Query(
+        "UPDATE downloads SET status = 'COMPLETED', destinationPath = :path, totalBytes = :size, " +
+            "downloadedBytes = :size, completedAt = :time, errorCode = NULL, errorDetail = NULL, " +
+            "updatedAt = :time WHERE id = :id",
+    )
+    suspend fun setCompleted(id: Long, path: String, size: Long, time: Long)
+
+    @Query("UPDATE downloads SET priority = :priority WHERE id = :id")
+    suspend fun setPriority(id: Long, priority: Int)
+
+    @Query("UPDATE downloads SET url = :url WHERE id = :id")
+    suspend fun setUrl(id: Long, url: String)
 }
 
 @Dao
@@ -29,6 +68,18 @@ interface SegmentDao {
 
     @Upsert
     suspend fun upsert(segments: List<DownloadSegmentEntity>)
+
+    @Query("SELECT * FROM download_segments WHERE downloadId = :downloadId ORDER BY segmentIndex")
+    suspend fun list(downloadId: Long): List<DownloadSegmentEntity>
+
+    @Query("DELETE FROM download_segments WHERE downloadId = :downloadId")
+    suspend fun deleteFor(downloadId: Long)
+
+    @Query(
+        "UPDATE download_segments SET downloadedBytes = :bytes " +
+            "WHERE downloadId = :downloadId AND segmentIndex = :index",
+    )
+    suspend fun setDownloaded(downloadId: Long, index: Int, bytes: Long)
 }
 
 @Dao

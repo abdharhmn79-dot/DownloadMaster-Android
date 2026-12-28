@@ -1,5 +1,6 @@
 package com.downloadmaster.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -19,6 +20,17 @@ data class DownloadEntity(
     val destinationPath: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    @ColumnInfo(defaultValue = "1") val priority: Int = 1,
+    @ColumnInfo(defaultValue = "0") val connections: Int = 0,
+    @ColumnInfo(defaultValue = "0") val nameFixed: Boolean = false,
+    @ColumnInfo(defaultValue = "''") val headers: String = "",
+    val destination: String? = null,
+    val etag: String? = null,
+    val lastModified: String? = null,
+    val errorCode: String? = null,
+    val errorDetail: String? = null,
+    val startedAt: Long? = null,
+    val completedAt: Long? = null,
 )
 
 @Entity(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_progress">التنزيلات النشطة</string>
+    <string name="channel_results">التنزيلات المنتهية</string>
+    <string name="notification_preparing">جارٍ تحضير التنزيلات</string>
+    <string name="notification_active">التنزيلات النشطة: %1$d</string>
+    <string name="notification_speed">%1$s/ث</string>
+    <string name="notification_pause_all">إيقاف الكل</string>
+    <string name="notification_completed">اكتمل التنزيل</string>
+    <string name="notification_failed">فشل التنزيل</string>
+</resources>

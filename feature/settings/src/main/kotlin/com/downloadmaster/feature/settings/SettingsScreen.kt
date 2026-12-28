@@ -1,6 +1,7 @@
 package com.downloadmaster.feature.settings
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.downloadmaster.core.common.CONNECTION_CHOICES
 import com.downloadmaster.core.common.ThemeMode
 
 @Composable
@@ -65,12 +67,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                 }
         }
         SectionTitle(stringResource(R.string.settings_downloads))
-        Text(
-            stringResource(R.string.settings_engine_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_wifi_only)) },
             trailingContent = { Switch(settings.wifiOnly, onCheckedChange = viewModel::setWifiOnly) },
@@ -91,6 +87,19 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                 }
             },
         )
+        SectionTitle(stringResource(R.string.settings_connections))
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CONNECTION_CHOICES.forEach { count ->
+                FilterChip(
+                    selected = settings.defaultConnections == count,
+                    onClick = { viewModel.setDefaultConnections(count) },
+                    label = { Text(count.toString()) },
+                )
+            }
+        }
     }
 }
 

@@ -3,7 +3,10 @@ package com.downloadmaster.core.database
 import androidx.room.withTransaction
 import com.downloadmaster.core.common.AppSettings
 import com.downloadmaster.core.common.Download
-import com.downloadmaster.core.common.DownloadRepository
+import com.downloadmaster.core.common.DownloadError
+import com.downloadmaster.core.common.DownloadPriority
+import com.downloadmaster.core.common.EngineStore
+import com.downloadmaster.core.common.Segment
 import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.FileCategory
 import com.downloadmaster.core.common.NewDownload
@@ -18,7 +21,7 @@ private const val DEFAULT_QUEUE_ID = 1L
 
 class RoomDownloadRepository @Inject constructor(
     private val database: AppDatabase,
-) : DownloadRepository {
+) : EngineStore {
 
     override fun observeDownloads(): Flow<List<Download>> =
         database.downloads().observeAll().map { rows -> rows.map { it.toModel() } }
@@ -32,11 +35,16 @@ class RoomDownloadRepository @Inject constructor(
                 fileName = download.fileName,
                 mimeType = download.mimeType,
                 totalBytes = download.totalBytes,
-                status = DownloadStatus.QUEUED.name,
+                status = if (download.options.startPaused) DownloadStatus.PAUSED.name else DownloadStatus.QUEUED.name,
                 category = FileCategory.of(download.fileName, download.mimeType).name,
                 supportsRanges = download.supportsRanges,
                 createdAt = now,
                 updatedAt = now,
+                priority = download.options.priority.ordinal,
+                connections = download.options.connections,
+                nameFixed = download.nameFixed,
+                headers = download.options.headers.entries.joinToString("\n") { "${it.key}: ${it.value}" },
+                destination = download.options.destination,
             ),
         )
         val position = database.queues().nextPosition(DEFAULT_QUEUE_ID)
@@ -77,6 +85,71 @@ class RoomDownloadRepository @Inject constructor(
 
     override suspend fun pruneErrorsBefore(timestamp: Long): Int = database.errors().deleteBefore(timestamp)
 
+    override suspend fun find(id: Long): Download? = database.downloads().find(id)?.toModel()
+
+    override suspend fun segments(id: Long): List<Segment> = database.segments().list(id)
+        .map { Segment(it.segmentIndex, it.startByte, it.endByte, it.downloadedBytes) }
+
+    override suspend fun replaceSegments(id: Long, segments: List<Segment>) {
+        database.withTransaction {
+            database.segments().deleteFor(id)
+            database.segments().upsert(
+                segments.map {
+                    DownloadSegmentEntity(
+                        downloadId = id,
+                        segmentIndex = it.index,
+                        startByte = it.start,
+                        endByte = it.end,
+                        downloadedBytes = it.downloaded,
+                    )
+                },
+            )
+        }
+    }
+
+    override suspend fun saveProgress(id: Long, downloadedBytes: Long, segments: List<Segment>) {
+        database.withTransaction {
+            database.downloads().setDownloaded(id, downloadedBytes, System.currentTimeMillis())
+            segments.forEach { database.segments().setDownloaded(id, it.index, it.downloaded) }
+        }
+    }
+
+    override suspend fun setStatus(id: Long, status: DownloadStatus, error: DownloadError?, detail: String?) {
+        database.downloads().setStatus(id, status.name, error?.name, detail, System.currentTimeMillis())
+    }
+
+    override suspend fun setMetadata(
+        id: Long,
+        fileName: String,
+        mimeType: String?,
+        totalBytes: Long?,
+        supportsRanges: Boolean,
+        etag: String?,
+        lastModified: String?,
+    ) {
+        database.downloads().setMetadata(
+            id, fileName, mimeType, FileCategory.of(fileName, mimeType).name, totalBytes,
+            supportsRanges, etag, lastModified, System.currentTimeMillis(),
+        )
+    }
+
+    override suspend fun markStarted(id: Long, time: Long) = database.downloads().setStarted(id, time)
+
+    override suspend fun markCompleted(id: Long, finalPath: String, size: Long, time: Long) {
+        database.withTransaction {
+            database.downloads().setCompleted(id, finalPath, size, time)
+            val row = database.downloads().find(id) ?: return@withTransaction
+            database.history().insert(
+                HistoryEntity(downloadId = id, url = row.url, fileName = row.fileName, event = "COMPLETED", timestamp = time),
+            )
+        }
+    }
+
+    override suspend fun setPriority(id: Long, priority: DownloadPriority) =
+        database.downloads().setPriority(id, priority.ordinal)
+
+    override suspend fun setUrl(id: Long, url: String) = database.downloads().setUrl(id, url)
+
     private fun DownloadEntity.toModel() = Download(
         id = id,
         url = url,
@@ -86,12 +159,28 @@ class RoomDownloadRepository @Inject constructor(
         status = DownloadStatus.entries.firstOrNull { it.name == status } ?: DownloadStatus.FAILED,
         category = FileCategory.entries.firstOrNull { it.name == category } ?: FileCategory.OTHER,
         createdAt = createdAt,
+        mimeType = mimeType,
+        nameFixed = nameFixed,
+        priority = DownloadPriority.entries.getOrElse(priority) { DownloadPriority.NORMAL },
+        connections = connections,
+        headers = headers.lineSequence().filter { ": " in it }
+            .associate { it.substringBefore(": ") to it.substringAfter(": ") },
+        destination = destination,
+        supportsRanges = supportsRanges,
+        etag = etag,
+        lastModified = lastModified,
+        finalPath = destinationPath,
+        error = DownloadError.entries.firstOrNull { it.name == errorCode },
+        errorDetail = errorDetail,
+        startedAt = startedAt,
+        completedAt = completedAt,
     )
 }
 
 private const val KEY_THEME = "theme_mode"
 private const val KEY_WIFI_ONLY = "wifi_only"
 private const val KEY_MAX_CONCURRENT = "max_concurrent"
+private const val KEY_CONNECTIONS = "default_connections"
 
 class RoomSettingsRepository @Inject constructor(
     private val database: AppDatabase,
@@ -104,6 +193,7 @@ class RoomSettingsRepository @Inject constructor(
             themeMode = ThemeMode.entries.firstOrNull { it.name == values[KEY_THEME] } ?: defaults.themeMode,
             wifiOnly = values[KEY_WIFI_ONLY]?.toBooleanStrictOrNull() ?: defaults.wifiOnly,
             maxConcurrent = values[KEY_MAX_CONCURRENT]?.toIntOrNull() ?: defaults.maxConcurrent,
+            defaultConnections = values[KEY_CONNECTIONS]?.toIntOrNull() ?: defaults.defaultConnections,
         )
     }.distinctUntilChanged()
 
@@ -112,6 +202,8 @@ class RoomSettingsRepository @Inject constructor(
     override suspend fun setWifiOnly(enabled: Boolean) = put(KEY_WIFI_ONLY, enabled.toString())
 
     override suspend fun setMaxConcurrent(count: Int) = put(KEY_MAX_CONCURRENT, count.coerceIn(1, 8).toString())
+
+    override suspend fun setDefaultConnections(count: Int) = put(KEY_CONNECTIONS, count.coerceIn(1, 32).toString())
 
     private suspend fun put(key: String, value: String) = database.settings().put(SettingEntity(key, value))
 }

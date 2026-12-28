@@ -25,17 +25,23 @@ object FileNames {
 
     fun fromContentDisposition(header: String?): String? {
         if (header == null) return null
-        Regex("""filename\*\s*=\s*UTF-8''([^;]+)""", RegexOption.IGNORE_CASE).find(header)
-            ?.let { return sanitize(decode(it.groupValues[1].trim())) }
+        // RFC 5987 form wins: filename*=charset'language'percent-encoded
+        Regex("""filename\*\s*=\s*([\w-]+)'[^']*'([^;]+)""", RegexOption.IGNORE_CASE).find(header)
+            ?.let { return sanitize(decode(it.groupValues[2].trim().trim('"'), it.groupValues[1])) }
         val plain = Regex("""filename\s*=\s*(?:"([^"]*)"|([^;]+))""", RegexOption.IGNORE_CASE).find(header)
             ?: return null
         val value = plain.groupValues[1].ifEmpty { plain.groupValues[2] }.trim()
-        return value.takeIf { it.isNotEmpty() }?.let(::sanitize)
+        if (value.isEmpty()) return null
+        // Many servers percent-encode Arabic names even in the plain form.
+        val encoded = Regex("(%[0-9A-Fa-f]{2}){2,}").containsMatchIn(value)
+        return sanitize(if (encoded) decode(value) else value)
     }
 
-    private fun decode(value: String): String = try {
-        URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
+    private fun decode(value: String, charset: String = "UTF-8"): String = try {
+        URLDecoder.decode(value.replace("+", "%2B"), charset)
     } catch (_: IllegalArgumentException) {
+        value
+    } catch (_: java.io.UnsupportedEncodingException) {
         value
     }
 

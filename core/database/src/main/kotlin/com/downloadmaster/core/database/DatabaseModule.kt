@@ -3,6 +3,7 @@ package com.downloadmaster.core.database
 import android.content.Context
 import androidx.room.Room
 import com.downloadmaster.core.common.DownloadRepository
+import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.SettingsRepository
 import dagger.Module
 import dagger.Provides
@@ -17,11 +18,17 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "downloadmaster.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "downloadmaster.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     @Singleton
     fun downloads(repository: RoomDownloadRepository): DownloadRepository = repository
+
+    @Provides
+    @Singleton
+    fun engineStore(repository: RoomDownloadRepository): EngineStore = repository
 
     @Provides
     @Singleton

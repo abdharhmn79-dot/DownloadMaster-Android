@@ -1,6 +1,24 @@
 package com.downloadmaster.core.common
 
-enum class DownloadStatus { QUEUED, DOWNLOADING, PAUSED, COMPLETED, FAILED }
+import java.io.Serializable
+
+enum class DownloadStatus {
+    QUEUED, CONNECTING, DOWNLOADING, MERGING, PAUSED, WAITING_NETWORK, COMPLETED, FAILED, CANCELLED;
+
+    val isActive: Boolean get() = this == CONNECTING || this == DOWNLOADING || this == MERGING
+
+    /** Running now or able to run without user action. */
+    val isRunnable: Boolean get() = isActive || this == QUEUED
+    val isPending: Boolean get() = isRunnable || this == WAITING_NETWORK
+}
+
+enum class DownloadError {
+    NETWORK, LINK_EXPIRED, AUTH_REQUIRED, HTTP, REMOTE_CHANGED, SIZE_MISMATCH,
+    NO_SPACE, STORAGE, TORRENT, BAD_REQUEST, UNKNOWN,
+}
+
+/** Declaration order is the scheduling weight. */
+enum class DownloadPriority { LOW, NORMAL, HIGH }
 
 enum class FileCategory {
     VIDEO, AUDIO, IMAGE, DOCUMENT, ARCHIVE, APP, OTHER;
@@ -37,11 +55,59 @@ data class Download(
     val status: DownloadStatus,
     val category: FileCategory,
     val createdAt: Long,
-) {
+    val mimeType: String? = null,
+    /** True when the name was chosen by the user or page and must not be replaced. */
+    val nameFixed: Boolean = false,
+    val priority: DownloadPriority = DownloadPriority.NORMAL,
+    /** 0 means the default from settings. */
+    val connections: Int = 0,
+    val headers: Map<String, String> = emptyMap(),
+    /** Folder path or document tree URI; null is the app download folder. */
+    val destination: String? = null,
+    val supportsRanges: Boolean = false,
+    val etag: String? = null,
+    val lastModified: String? = null,
+    val finalPath: String? = null,
+    val error: DownloadError? = null,
+    val errorDetail: String? = null,
+    val startedAt: Long? = null,
+    val completedAt: Long? = null,
+) : Serializable {
     val progress: Float
         get() = totalBytes?.takeIf { it > 0 }
-            ?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+            ?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
+            ?: if (status == DownloadStatus.COMPLETED) 1f else 0f
 }
+
+/** One byte range of a file. [end] is inclusive, or -1 when the size is unknown. */
+data class Segment(
+    val index: Int,
+    val start: Long,
+    val end: Long,
+    val downloaded: Long = 0,
+) : Serializable {
+    val length: Long? get() = if (end >= 0) end - start + 1 else null
+    val isComplete: Boolean get() = length != null && downloaded >= length!!
+}
+
+data class LiveStats(
+    val downloadedBytes: Long,
+    val bytesPerSecond: Long,
+    val activeConnections: Int,
+    val segments: List<Segment>,
+) {
+    fun etaSeconds(totalBytes: Long?): Long? =
+        if (totalBytes == null || bytesPerSecond <= 0) null
+        else (totalBytes - downloadedBytes).coerceAtLeast(0) / bytesPerSecond
+}
+
+data class DownloadOptions(
+    val connections: Int = 0,
+    val headers: Map<String, String> = emptyMap(),
+    val destination: String? = null,
+    val priority: DownloadPriority = DownloadPriority.NORMAL,
+    val startPaused: Boolean = false,
+)
 
 data class NewDownload(
     val url: String,
@@ -49,6 +115,8 @@ data class NewDownload(
     val mimeType: String?,
     val totalBytes: Long?,
     val supportsRanges: Boolean,
+    val nameFixed: Boolean = false,
+    val options: DownloadOptions = DownloadOptions(),
 )
 
 data class RemoteFileInfo(
@@ -60,8 +128,11 @@ data class RemoteFileInfo(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+val CONNECTION_CHOICES: List<Int> = listOf(1, 2, 4, 8, 16, 32)
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val wifiOnly: Boolean = false,
     val maxConcurrent: Int = 3,
+    val defaultConnections: Int = 8,
 )

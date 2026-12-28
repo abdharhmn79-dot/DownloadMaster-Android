@@ -1,6 +1,7 @@
 package com.downloadmaster.feature.browser
 
 import android.annotation.SuppressLint
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -110,8 +111,14 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
                                 loadProgress = newProgress
                             }
                         }
-                        setDownloadListener { url, _, disposition, mimeType, _ ->
-                            viewModel.onDownloadRequested(url, disposition, mimeType)
+                        setDownloadListener { url, userAgent, disposition, mimeType, _ ->
+                            // The session that could see the link is needed to fetch it.
+                            val headers = buildMap {
+                                CookieManager.getInstance().getCookie(url)?.let { put("Cookie", it) }
+                                this@apply.url?.takeIf { it.startsWith("http") }?.let { put("Referer", it) }
+                                if (!userAgent.isNullOrBlank()) put("User-Agent", userAgent)
+                            }
+                            viewModel.onDownloadRequested(url, disposition, mimeType, headers)
                         }
                         if (viewModel.currentUrl.isNotEmpty()) loadUrl(viewModel.currentUrl)
                         webView = this

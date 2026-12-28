@@ -9,7 +9,7 @@
     <string name="settings_arabic">العربية</string>
     <string name="settings_english">English</string>
     <string name="settings_downloads">التنزيلات</string>
-    <string name="settings_engine_note">تُحفظ الآن، وتُطبَّق بعد إضافة محرك التنزيل.</string>
+    <string name="settings_connections">عدد الأجزاء الافتراضي لكل تنزيل</string>
     <string name="settings_wifi_only">التنزيل عبر Wi-Fi فقط</string>
     <string name="settings_concurrent">التنزيلات المتزامنة</string>
 </resources>

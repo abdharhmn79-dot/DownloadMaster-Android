@@ -18,7 +18,7 @@ data class StorageUsage(val totalBytes: Long, val freeBytes: Long) {
 class DownloadStorage @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private fun directory(): File =
+    fun directory(): File =
         context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             ?: File(context.filesDir, "downloads").apply { mkdirs() }
 

@@ -19,21 +19,31 @@ class AddDownloadUseCase @Inject constructor(
         rawUrl: String,
         suggestedName: String? = null,
         mimeType: String? = null,
+        options: DownloadOptions = DownloadOptions(),
     ): AddDownloadResult {
         val check = when (val result = UrlValidator.validate(rawUrl)) {
             is UrlCheck.Rejected -> return AddDownloadResult.Rejected(result.reason)
             is UrlCheck.Valid -> result
         }
         // Inspection is best effort: an unreachable server must not lose the user's link.
-        val info: RemoteFileInfo? = inspector.inspect(check.url).getOrElse { error ->
-            downloads.logError(check.host, error.message ?: error.javaClass.simpleName)
+        // Links that need cookies or authorization are probed by the engine, which protects those headers.
+        val info: RemoteFileInfo? = if (options.headers.isNotEmpty()) {
             null
+        } else {
+            inspector.inspect(check.url).getOrElse { error ->
+                downloads.logError(check.host, error.message ?: error.javaClass.simpleName)
+                null
+            }
         }
-        val name = FileNames.sanitize(suggestedName ?: info?.fileName ?: FileNames.fromUrl(check.url))
+        val chosen = suggestedName?.takeIf { it.isNotBlank() }
+        val name = FileNames.sanitize(chosen ?: info?.fileName ?: FileNames.fromUrl(check.url))
         val type = info?.mimeType ?: mimeType
         if (UrlValidator.isTorrent(name, type)) return AddDownloadResult.Rejected(UrlRejection.TORRENT)
         val id = downloads.add(
-            NewDownload(check.url, name, type, info?.totalBytes, info?.supportsRanges ?: false),
+            NewDownload(
+                check.url, name, type, info?.totalBytes, info?.supportsRanges ?: false,
+                nameFixed = chosen != null, options = options,
+            ),
         )
         return AddDownloadResult.Added(id)
     }

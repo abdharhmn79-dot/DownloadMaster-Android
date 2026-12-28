@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_progress">Active downloads</string>
+    <string name="channel_results">Finished downloads</string>
+    <string name="notification_preparing">Preparing downloads</string>
+    <string name="notification_active">Active downloads: %1$d</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_pause_all">Pause all</string>
+    <string name="notification_completed">Download complete</string>
+    <string name="notification_failed">Download failed</string>
+</resources>
