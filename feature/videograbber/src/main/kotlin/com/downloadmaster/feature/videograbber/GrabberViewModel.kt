@@ -17,6 +17,10 @@ import com.downloadmaster.core.security.UrlValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,11 +39,13 @@ sealed interface AnalysisState {
 
 @HiltViewModel
 class GrabberViewModel @Inject constructor(
-    private val catalog: MediaCatalog,
+    private val catalogs: MediaCatalogs,
     private val analyzer: MediaAnalyzer,
     private val addDownload: AddDownloadUseCase,
 ) : ViewModel() {
-    val page = catalog.state
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val page = catalogs.active.flatMapLatest { it.state }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, CatalogState())
 
     private val analysisState = MutableStateFlow<Map<String, AnalysisState>>(emptyMap())
     val analyses = analysisState.asStateFlow()
@@ -58,7 +64,7 @@ class GrabberViewModel @Inject constructor(
                 val state = if (result == null) {
                     AnalysisState.Failed
                 } else {
-                    catalog.hide(result.children.filter { it != media.url })
+                    catalogs.active.value.hide(result.children.filter { it != media.url })
                     enrich(media, result)
                 }
                 analysisState.update { it + (media.url to state) }
@@ -132,7 +138,7 @@ class GrabberViewModel @Inject constructor(
 
     fun addLink(text: String): Boolean {
         val url = (UrlValidator.validate(text) as? UrlCheck.Valid)?.url ?: return false
-        catalog.addManual(url)
+        catalogs.active.value.addManual(url)
         return true
     }
 

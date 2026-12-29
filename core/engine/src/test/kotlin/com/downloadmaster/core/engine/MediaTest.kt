@@ -212,7 +212,8 @@ class MediaTest {
             server.add(path, Resource(text.toByteArray().size.toLong(), body = text.toByteArray()))
         }
         val cases = mapOf(
-                        "/drm.mpd" to MediaBlock.PROTECTED,
+            "/hls-aes/index.m3u8" to MediaBlock.PROTECTED,
+            "/drm.mpd" to MediaBlock.PROTECTED,
             "/fp.m3u8" to MediaBlock.PROTECTED,
             "/live.m3u8" to MediaBlock.LIVE,
         )
@@ -225,8 +226,7 @@ class MediaTest {
             val expected = if (block == MediaBlock.PROTECTED) DownloadError.PROTECTED else DownloadError.UNSUPPORTED
             assertEquals(path, expected, failed.error)
         }
-        val aesDone = fetch(h, "/hls-aes/index.m3u8", variants(h, "/hls-aes/index.m3u8").single())
-        assertMovie(aesDone, 360)
+        assertTrue("the key is never requested", server.requests.none { it.first.endsWith("key.bin") })
         delay(10)
     }
 

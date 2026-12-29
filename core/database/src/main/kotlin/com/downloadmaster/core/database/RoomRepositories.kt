@@ -12,6 +12,7 @@ import com.downloadmaster.core.common.FileCategory
 import com.downloadmaster.core.common.NewDownload
 import com.downloadmaster.core.common.SettingsRepository
 import com.downloadmaster.core.common.ThemeMode
+import com.downloadmaster.core.security.SecretCipher
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,6 +22,7 @@ private const val DEFAULT_QUEUE_ID = 1L
 
 class RoomDownloadRepository @Inject constructor(
     private val database: AppDatabase,
+    private val cipher: SecretCipher,
 ) : EngineStore {
 
     override fun observeDownloads(): Flow<List<Download>> =
@@ -43,7 +45,10 @@ class RoomDownloadRepository @Inject constructor(
                 priority = download.options.priority.ordinal,
                 connections = download.options.connections,
                 nameFixed = download.nameFixed,
-                headers = download.options.headers.entries.joinToString("\n") { "${it.key}: ${it.value}" },
+                // Headers carry cookies and authorization, so they are encrypted at rest.
+                headers = cipher.encrypt(
+                    download.options.headers.entries.joinToString("\n") { "${it.key}: ${it.value}" },
+                ),
                 destination = download.options.destination,
                 stream = download.options.stream,
             ),
@@ -167,7 +172,7 @@ class RoomDownloadRepository @Inject constructor(
         nameFixed = nameFixed,
         priority = DownloadPriority.entries.getOrElse(priority) { DownloadPriority.NORMAL },
         connections = connections,
-        headers = headers.lineSequence().filter { ": " in it }
+        headers = cipher.decrypt(headers).lineSequence().filter { ": " in it }
             .associate { it.substringBefore(": ") to it.substringAfter(": ") },
         destination = destination,
         supportsRanges = supportsRanges,

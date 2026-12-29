@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":feature:videograbber"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.webkit)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)

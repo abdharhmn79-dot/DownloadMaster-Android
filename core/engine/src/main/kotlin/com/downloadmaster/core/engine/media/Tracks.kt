@@ -3,8 +3,7 @@ package com.downloadmaster.core.engine.media
 import com.downloadmaster.core.common.MediaBlock
 
 /** One request: a whole URL or an inclusive byte range of it. */
-internal data class SegmentKey(val uri: String, val iv: ByteArray?)
-internal data class StreamPiece(val url: String, val range: LongRange? = null, val key: SegmentKey? = null)
+internal data class StreamPiece(val url: String, val range: LongRange? = null)
 
 internal data class TrackPlan(
     val init: StreamPiece?,

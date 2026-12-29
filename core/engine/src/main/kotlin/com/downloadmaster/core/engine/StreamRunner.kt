@@ -11,10 +11,6 @@ import com.downloadmaster.core.engine.media.StreamPiece
 import com.downloadmaster.core.engine.media.StreamResolver
 import com.downloadmaster.core.engine.media.TrackPlan
 import com.downloadmaster.core.security.FileNames
-import java.util.concurrent.ConcurrentHashMap
-import javax.crypto.Cipher
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.SecretKeySpec
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
@@ -51,21 +47,6 @@ internal class StreamRunner(
     private val config: EngineConfig,
 ) {
     private class Job(val piece: StreamPiece, val file: File)
-
-    private val keyCache = ConcurrentHashMap<String, ByteArray>()
-
-    private suspend fun resolveKey(uri: String, task: Download): ByteArray {
-        keyCache[uri]?.let { return it }
-        val keyHeaders = headersFor(uri, task.url, task.headers)
-        val fetched = http.get(uri, keyHeaders, emptyMap()) { response ->
-            if (!response.isSuccessful) throw failureFor(response)
-            val data = response.body?.bytes() ?: throw IOException("Empty AES key")
-            if (data.size != 16) throw DownloadFailure(DownloadError.PROTECTED, "Invalid AES-128 key length")
-            data
-        }
-        keyCache[uri] = fetched
-        return fetched
-    }
 
     private class Track(val directory: File, val output: File, val jobs: List<Job>)
 
@@ -167,7 +148,7 @@ internal class StreamRunner(
                     launch {
                         gate.withPermit {
                             val headers = headersFor(job.piece.url, task.url, task.headers)
-                            retrying(config, bytes::get) { fetch(job, task, headers, bytes, active, total) }
+                            retrying(config, bytes::get) { fetch(job, headers, bytes, active, total) }
                             done.incrementAndGet()
                         }
                     }
@@ -182,14 +163,11 @@ internal class StreamRunner(
 
     private suspend fun fetch(
         job: Job,
-        task: Download,
         headers: Map<String, String>,
         bytes: AtomicLong,
         active: AtomicInteger,
         total: Int,
     ) {
-        val segKey = job.piece.key
-        val rawKey = if (segKey != null) resolveKey(segKey.uri, task) else null
         val range = job.piece.range
         val extra = if (range == null) emptyMap() else mapOf("Range" to "bytes=${range.first}-${range.last}")
         val context = currentCoroutineContext()
@@ -200,37 +178,20 @@ internal class StreamRunner(
             active.incrementAndGet()
             try {
                 val source = response.body?.source() ?: throw IOException("Empty response")
-                if (rawKey != null) {
-                    val encrypted = source.readByteArray()
-                    written = encrypted.size.toLong()
-                    bytes.addAndGet(written)
-                    if (range != null && written != range.last - range.first + 1) throw IOException("Segment is incomplete")
-                    val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-                    val iv = segKey?.iv ?: ByteArray(16)
-                    cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(rawKey, "AES"), IvParameterSpec(iv))
-                    val decrypted = cipher.doFinal(encrypted)
-                    disk {
-                        temporary.outputStream().use { out ->
-                            out.write(decrypted)
-                            out.fd.sync()
-                        }
+                val output = disk { temporary.outputStream() }
+                output.use {
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        context.ensureActive()
+                        val read = source.read(buffer)
+                        if (read < 0) break
+                        disk { output.write(buffer, 0, read) }
+                        written += read
+                        bytes.addAndGet(read.toLong())
                     }
-                } else {
-                    val output = disk { temporary.outputStream() }
-                    output.use {
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            context.ensureActive()
-                            val read = source.read(buffer)
-                            if (read < 0) break
-                            disk { output.write(buffer, 0, read) }
-                            written += read
-                            bytes.addAndGet(read.toLong())
-                        }
-                        disk { output.fd.sync() }
-                    }
-                    if (range != null && written != range.last - range.first + 1) throw IOException("Segment is incomplete")
+                    disk { output.fd.sync() }
                 }
+                if (range != null && written != range.last - range.first + 1) throw IOException("Segment is incomplete")
                 if (!temporary.renameTo(job.file)) throw DownloadFailure(DownloadError.STORAGE, "Cannot save a segment")
             } catch (error: Exception) {
                 bytes.addAndGet(-written)

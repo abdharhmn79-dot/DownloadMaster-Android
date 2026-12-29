@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+data class HeaderRow(val id: Long, val headers: String)
+
 @Dao
 interface DownloadDao {
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC, id DESC")
@@ -49,6 +51,12 @@ interface DownloadDao {
             "updatedAt = :now WHERE id = :id",
     )
     suspend fun setStreamProgress(id: Long, bytes: Long, done: Int, total: Int, now: Long)
+
+    @Query("SELECT id, headers FROM downloads WHERE headers != '' AND headers NOT LIKE 'enc1:%'")
+    suspend fun plainHeaders(): List<HeaderRow>
+
+    @Query("UPDATE downloads SET headers = :headers WHERE id = :id")
+    suspend fun setHeaders(id: Long, headers: String)
 
     @Query("UPDATE downloads SET startedAt = :time WHERE id = :id")
     suspend fun setStarted(id: Long, time: Long)

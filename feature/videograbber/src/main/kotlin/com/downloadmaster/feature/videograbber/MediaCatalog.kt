@@ -22,9 +22,8 @@ data class CatalogState(
 
 private const val MAX_ITEMS = 60
 
-/** Media seen on the current page. Filled from WebView threads, read by the grabber screen. */
-@Singleton
-class MediaCatalog @Inject constructor() {
+/** Media seen on one tab's page. Filled from WebView threads, read by the grabber screen. */
+class MediaCatalog {
     private val mutableState = MutableStateFlow(CatalogState())
     val state = mutableState.asStateFlow()
     private val hidden = java.util.Collections.synchronizedSet(mutableSetOf<String>())
@@ -59,7 +58,7 @@ class MediaCatalog @Inject constructor() {
 
     private fun insert(media: DetectedMedia) {
         mutableState.update { state ->
-            val norm = media.url.substringBefore("#"); if (state.items.size >= MAX_ITEMS || state.items.any { it.url.substringBefore("#") == norm }) {
+            if (state.items.size >= MAX_ITEMS || state.items.any { it.url == media.url }) {
                 state
             } else {
                 // Playlists and manifests first: they carry the quality choices.
@@ -67,5 +66,23 @@ class MediaCatalog @Inject constructor() {
                 state.copy(items = items)
             }
         }
+    }
+}
+
+/** One catalog per browser tab, so background tabs never mix into the visible one. */
+@Singleton
+class MediaCatalogs @Inject constructor() {
+    private val byTab = java.util.concurrent.ConcurrentHashMap<Long, MediaCatalog>()
+    private val current = MutableStateFlow(MediaCatalog())
+    val active = current.asStateFlow()
+
+    fun of(tab: Long): MediaCatalog = byTab.getOrPut(tab) { MediaCatalog() }
+
+    fun select(tab: Long) {
+        current.value = of(tab)
+    }
+
+    fun remove(tab: Long) {
+        byTab.remove(tab)
     }
 }

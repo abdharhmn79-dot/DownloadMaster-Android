@@ -12,8 +12,13 @@ import androidx.room.RoomDatabase
         QueueEntity::class,
         QueueItemEntity::class,
         ErrorLogEntity::class,
+        BookmarkEntity::class,
+        VisitEntity::class,
+        PermissionEntity::class,
+        BrowserTabEntity::class,
+        AdExceptionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,4 +28,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun settings(): SettingsDao
     abstract fun queues(): QueueDao
     abstract fun errors(): ErrorLogDao
+    abstract fun browser(): BrowserDao
 }

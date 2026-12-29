@@ -5,6 +5,7 @@ import com.downloadmaster.core.common.DownloadController
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.MediaAnalyzer
 import com.downloadmaster.core.common.SettingsRepository
+import com.downloadmaster.core.common.WebTextFetcher
 import com.downloadmaster.core.engine.DirectoryPublisher
 import com.downloadmaster.core.engine.DownloadEngine
 import com.downloadmaster.core.engine.FilePublisher
@@ -40,6 +41,9 @@ object EngineModule {
 
     @Provides
     fun mediaAnalyzer(engine: DownloadEngine): MediaAnalyzer = engine.analyzer
+
+    @Provides
+    fun textFetcher(engine: DownloadEngine): WebTextFetcher = engine.textFetcher
 
     @Provides
     @Singleton

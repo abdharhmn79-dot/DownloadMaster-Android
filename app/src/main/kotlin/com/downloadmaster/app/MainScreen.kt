@@ -76,7 +76,7 @@ fun MainScreen() {
                 HomeScreen(onDownloads = { open(Tab.DOWNLOADS) }, onBrowser = { open(Tab.BROWSER) })
             }
             composable(Tab.DOWNLOADS.route) { DownloadsScreen(onOpen = { FileOpener.open(context, it) }) }
-            composable(Tab.BROWSER.route) { BrowserScreen() }
+            composable(Tab.BROWSER.route) { BrowserScreen(onOpenDownloads = { open(Tab.DOWNLOADS) }) }
             composable(Tab.FILES.route) { FilesScreen(onOpen = { FileOpener.open(context, it) }) }
             composable(Tab.SETTINGS.route) { SettingsScreen() }
         }

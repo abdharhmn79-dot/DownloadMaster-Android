@@ -5,7 +5,11 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 
 /** Connects a WebView to the catalog: watches its requests and scans its pages. */
-class WebMediaSniffer(private val catalog: MediaCatalog) {
+class WebMediaSniffer(
+    private val catalog: MediaCatalog,
+    /** Private tabs keep their cookies in another profile. */
+    private val cookies: (String) -> String? = { CookieManager.getInstance().getCookie(it) },
+) {
 
     fun onPageStarted(url: String) = catalog.startPage(url)
 
@@ -41,6 +45,6 @@ class WebMediaSniffer(private val catalog: MediaCatalog) {
     private fun headersFor(url: String, userAgent: String, page: String): Map<String, String> = buildMap {
         if (userAgent.isNotBlank()) put("User-Agent", userAgent)
         if (page.startsWith("http")) put("Referer", page)
-        CookieManager.getInstance().getCookie(url)?.let { put("Cookie", it) }
+        cookies(url)?.let { put("Cookie", it) }
     }
 }

@@ -2,9 +2,11 @@ package com.downloadmaster.core.database
 
 import android.content.Context
 import androidx.room.Room
+import com.downloadmaster.core.common.BrowserRepository
 import com.downloadmaster.core.common.DownloadRepository
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.SettingsRepository
+import com.downloadmaster.core.security.SecretCipher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,8 +21,16 @@ object DatabaseModule {
     @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "downloadmaster.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
+
+    @Provides
+    @Singleton
+    fun secretCipher(): SecretCipher = SecretCipher { KeystoreKey.get() }
+
+    @Provides
+    @Singleton
+    fun browser(repository: RoomBrowserRepository): BrowserRepository = repository
 
     @Provides
     @Singleton

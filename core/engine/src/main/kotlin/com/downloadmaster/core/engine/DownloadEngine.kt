@@ -8,6 +8,7 @@ import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.LiveStats
 import com.downloadmaster.core.common.MediaAnalyzer
+import com.downloadmaster.core.common.WebTextFetcher
 import com.downloadmaster.core.engine.media.StreamResolver
 import com.downloadmaster.core.common.Segment
 import com.downloadmaster.core.security.UrlCheck
@@ -54,6 +55,7 @@ class DownloadEngine(
 
     /** Lists the qualities behind a media link, using the same networking as downloads. */
     val analyzer: MediaAnalyzer get() = resolver
+    val textFetcher: WebTextFetcher get() = resolver
     private val runner = TaskRunner(
         store, http, parts, publisher, network, liveState, config,
         StreamRunner(store, http, resolver, parts, publisher, muxer, liveState, config),

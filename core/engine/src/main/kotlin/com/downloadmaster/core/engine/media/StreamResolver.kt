@@ -6,6 +6,7 @@ import com.downloadmaster.core.common.MediaBlock
 import com.downloadmaster.core.common.MediaVariant
 import com.downloadmaster.core.common.StreamSpec
 import com.downloadmaster.core.common.StreamType
+import com.downloadmaster.core.common.WebTextFetcher
 import com.downloadmaster.core.engine.EngineHttp
 import com.downloadmaster.core.engine.failureFor
 import com.downloadmaster.core.engine.headersFor
@@ -16,6 +17,7 @@ import okhttp3.Response
 
 private const val MAX_MANIFEST = 8L * 1024 * 1024
 private const val MAX_IMAGE = 3L * 1024 * 1024
+private const val MAX_TEXT = 20L * 1024 * 1024
 
 internal data class ResolvedStream(
     val video: TrackPlan?,
@@ -25,7 +27,15 @@ internal data class ResolvedStream(
 )
 
 /** Reads playlists and manifests, for listing qualities and for downloading one of them. */
-internal class StreamResolver(private val http: EngineHttp) : MediaAnalyzer {
+internal class StreamResolver(private val http: EngineHttp) : MediaAnalyzer, WebTextFetcher {
+
+    override suspend fun fetchText(url: String): Result<String> = try {
+        Result.success(http.get(url, emptyMap(), emptyMap()) { String(body(it, MAX_TEXT), Charsets.UTF_8) })
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
 
     private fun body(response: Response, limit: Long): ByteArray {
         if (!response.isSuccessful) throw failureFor(response)

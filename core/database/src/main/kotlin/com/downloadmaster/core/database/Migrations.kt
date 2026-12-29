@@ -3,6 +3,25 @@ package com.downloadmaster.core.database
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** Phase 4 adds the browser's tables. The SQL matches what Room generates for the entities. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        listOf(
+            "CREATE TABLE IF NOT EXISTS `bookmarks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`url` TEXT NOT NULL, `title` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_bookmarks_url` ON `bookmarks` (`url`)",
+            "CREATE TABLE IF NOT EXISTS `browser_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`url` TEXT NOT NULL, `title` TEXT NOT NULL, `visitedAt` INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS `index_browser_history_visitedAt` ON `browser_history` (`visitedAt`)",
+            "CREATE TABLE IF NOT EXISTS `site_permissions` (`origin` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                "`allowed` INTEGER NOT NULL, PRIMARY KEY(`origin`, `kind`))",
+            "CREATE TABLE IF NOT EXISTS `browser_tabs` (`id` INTEGER NOT NULL, `url` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `active` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `ad_exceptions` (`host` TEXT NOT NULL, PRIMARY KEY(`host`))",
+        ).forEach(db::execSQL)
+    }
+}
+
 /** Phase 3 adds HLS and DASH downloads. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
