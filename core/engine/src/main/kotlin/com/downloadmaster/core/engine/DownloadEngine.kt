@@ -7,6 +7,8 @@ import com.downloadmaster.core.common.DownloadPriority
 import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.LiveStats
+import com.downloadmaster.core.common.MediaAnalyzer
+import com.downloadmaster.core.engine.media.StreamResolver
 import com.downloadmaster.core.common.Segment
 import com.downloadmaster.core.security.UrlCheck
 import com.downloadmaster.core.security.UrlRejection
@@ -42,12 +44,19 @@ class DownloadEngine(
     private val settings: Flow<AppSettings>,
     private val scope: CoroutineScope,
     config: EngineConfig = EngineConfig(),
+    muxer: TrackMuxer? = null,
 ) : DownloadController {
     private val parts = PartFiles(workDirectory)
     private val liveState = MutableStateFlow<Map<Long, LiveStats>>(emptyMap())
     override val live = liveState.asStateFlow()
+    private val http = EngineHttp(client, config)
+    private val resolver = StreamResolver(http)
+
+    /** Lists the qualities behind a media link, using the same networking as downloads. */
+    val analyzer: MediaAnalyzer get() = resolver
     private val runner = TaskRunner(
-        store, EngineHttp(client, config), parts, publisher, network, liveState, config,
+        store, http, parts, publisher, network, liveState, config,
+        StreamRunner(store, http, resolver, parts, publisher, muxer, liveState, config),
     )
 
     private val mutex = Mutex()

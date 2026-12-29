@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grabber_title">وسائط هذه الصفحة</string>
+    <string name="grabber_close">إغلاق</string>
+    <string name="grabber_link">أو الصق رابط وسائط</string>
+    <string name="grabber_analyze">تحليل</string>
+    <string name="grabber_empty">لم يُكتشف شيء بعد. شغّل الفيديو ثم افتح هذه القائمة.</string>
+    <string name="grabber_retry">فشل التحليل. أعد المحاولة</string>
+    <string name="grabber_download">تنزيل</string>
+    <string name="grabber_video">فيديو</string>
+    <string name="grabber_audio">صوت</string>
+    <string name="grabber_playlist">قائمة تشغيل</string>
+    <string name="grabber_link_kind">رابط</string>
+    <string name="grabber_audio_only">الصوت فقط</string>
+    <string name="grabber_original">الجودة الأصلية</string>
+    <string name="grabber_about">نحو %1$s</string>
+    <string name="grabber_unknown_size">حجم غير معروف</string>
+    <string name="grabber_protected">محتوى محمي (DRM أو تشفير). لا يمكن تنزيله.</string>
+    <string name="grabber_live">البث المباشر غير مدعوم.</string>
+    <string name="grabber_unsupported">هذه الصيغة غير مدعومة.</string>
+    <string name="grabber_added">أُضيف إلى التنزيلات.</string>
+    <string name="grabber_rejected">هذا النوع من الروابط غير مدعوم.</string>
+    <string name="grabber_ok">حسناً</string>
+</resources>

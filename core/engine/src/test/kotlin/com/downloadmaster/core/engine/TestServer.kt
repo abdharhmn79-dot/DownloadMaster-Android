@@ -2,6 +2,7 @@ package com.downloadmaster.core.engine
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.io.File
 import java.net.InetSocketAddress
 import java.security.MessageDigest
 import java.util.Collections
@@ -44,7 +45,14 @@ class Resource(
     var require: Map<String, String> = emptyMap(),
     /** Simultaneous transfers allowed before answering [failureStatus]. */
     var connectionLimit: Int = Int.MAX_VALUE,
+    /** Like many download proxies: a new ETag and Last-Modified on every response, If-Range ignored. */
+    var unstableValidators: Boolean = false,
+    /** Honours Range but answers the whole file whenever If-Range is present. */
+    var rejectsIfRange: Boolean = false,
+    /** Real bytes to serve instead of generated content. */
+    var body: ByteArray? = null,
 ) {
+    val version = AtomicInteger()
     val open = AtomicInteger()
     val refused = AtomicInteger()
 }
@@ -70,6 +78,21 @@ class TestServer(private val server: HttpServer = HttpServer.create(InetSocketAd
     fun rangeStarts(path: String): List<Long> = synchronized(requests) {
         requests.filter { it.first == path }.mapNotNull {
             it.second["range"]?.removePrefix("bytes=")?.substringBefore('-')?.toLong()
+        }
+    }
+
+    /** Serves every file of [directory] under [prefix]; [configure] can slow a file down or break it. */
+    fun serve(prefix: String, directory: File, configure: (Resource) -> Unit = {}) {
+        directory.listFiles()!!.filter { it.isFile }.forEach { file ->
+            val bytes = file.readBytes()
+            val mime = when (file.extension) {
+                "m3u8" -> "application/vnd.apple.mpegurl"
+                "mpd" -> "application/dash+xml"
+                "mp4", "m4s" -> "video/mp4"
+                else -> "application/octet-stream"
+            }
+            resources["$prefix/${file.name}"] =
+                Resource(bytes.size.toLong(), body = bytes, mime = mime).also(configure)
         }
     }
 
@@ -119,15 +142,23 @@ class TestServer(private val server: HttpServer = HttpServer.create(InetSocketAd
     private fun send(exchange: HttpExchange, resource: Resource, headers: Map<String, String>) {
         val out = exchange.responseHeaders
         out.add("Content-Type", resource.mime)
-        resource.etag?.let { out.add("ETag", it) }
-        resource.lastModified?.let { out.add("Last-Modified", it) }
+        if (resource.unstableValidators) {
+            val number = resource.version.incrementAndGet()
+            out.add("ETag", "\"r$number\"")
+            out.add("Last-Modified", "Mon, 28 Dec 2026 10:00:${"%02d".format(number % 60)} GMT")
+        } else {
+            resource.etag?.let { out.add("ETag", it) }
+            resource.lastModified?.let { out.add("Last-Modified", it) }
+        }
         resource.disposition?.let { out.add("Content-Disposition", it) }
         var start = 0L
         var end = resource.size - 1
         var status = 200
         val range = headers["range"]?.takeIf { resource.ranges }
         val ifRange = headers["if-range"]
-        if (range != null && (ifRange == null || ifRange == resource.etag || ifRange == resource.lastModified)) {
+        val accepted = ifRange == null || resource.unstableValidators ||
+            (!resource.rejectsIfRange && (ifRange == resource.etag || ifRange == resource.lastModified))
+        if (range != null && accepted) {
             val (from, to) = range.removePrefix("bytes=").split('-')
             start = from.toLong()
             if (to.isNotEmpty()) end = minOf(end, to.toLong())
@@ -143,7 +174,12 @@ class TestServer(private val server: HttpServer = HttpServer.create(InetSocketAd
         var sent = 0L
         while (sent < limit) {
             val count = minOf(buffer.size.toLong(), limit - sent).toInt()
-            for (i in 0 until count) buffer[i] = contentByte(start + sent + i, resource.seed)
+            val body = resource.body
+            if (body != null) {
+                body.copyInto(buffer, 0, (start + sent).toInt(), (start + sent + count).toInt())
+            } else {
+                for (i in 0 until count) buffer[i] = contentByte(start + sent + i, resource.seed)
+            }
             exchange.responseBody.write(buffer, 0, count)
             sent += count
             if (resource.delayMillis > 0) {

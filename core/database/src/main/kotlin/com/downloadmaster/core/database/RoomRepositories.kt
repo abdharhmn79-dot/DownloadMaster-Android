@@ -45,6 +45,7 @@ class RoomDownloadRepository @Inject constructor(
                 nameFixed = download.nameFixed,
                 headers = download.options.headers.entries.joinToString("\n") { "${it.key}: ${it.value}" },
                 destination = download.options.destination,
+                stream = download.options.stream,
             ),
         )
         val position = database.queues().nextPosition(DEFAULT_QUEUE_ID)
@@ -114,6 +115,9 @@ class RoomDownloadRepository @Inject constructor(
         }
     }
 
+    override suspend fun saveStreamProgress(id: Long, downloadedBytes: Long, partsDone: Int, partsTotal: Int) =
+        database.downloads().setStreamProgress(id, downloadedBytes, partsDone, partsTotal, System.currentTimeMillis())
+
     override suspend fun setStatus(id: Long, status: DownloadStatus, error: DownloadError?, detail: String?) {
         database.downloads().setStatus(id, status.name, error?.name, detail, System.currentTimeMillis())
     }
@@ -174,6 +178,9 @@ class RoomDownloadRepository @Inject constructor(
         errorDetail = errorDetail,
         startedAt = startedAt,
         completedAt = completedAt,
+        stream = stream,
+        partsDone = partsDone,
+        partsTotal = partsTotal,
     )
 }
 

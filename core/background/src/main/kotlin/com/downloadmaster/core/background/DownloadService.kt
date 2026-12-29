@@ -116,10 +116,18 @@ class DownloadService : Service() {
     }
 
     private fun progressNotification(running: List<Download>, live: Map<Long, LiveStats>): Notification {
-        val sized = running.filter { it.totalBytes != null }
-        val total = sized.sumOf { it.totalBytes ?: 0 }
-        val done = sized.sumOf { live[it.id]?.downloadedBytes ?: it.downloadedBytes }
-        val percent = if (total > 0) (done * 100 / total).toInt() else 0
+        // Files are measured in bytes and streams in segments, so average their fractions.
+        val fractions = running.mapNotNull { download ->
+            val stats = live[download.id]
+            val total = download.totalBytes
+            when {
+                stats != null && stats.partsTotal > 0 -> stats.partsDone.toFloat() / stats.partsTotal
+                download.partsTotal > 0 -> download.partsDone.toFloat() / download.partsTotal
+                total != null && total > 0 -> (stats?.downloadedBytes ?: download.downloadedBytes).toFloat() / total
+                else -> null
+            }
+        }
+        val percent = if (fractions.isEmpty()) 0 else (fractions.average() * 100).toInt().coerceIn(0, 100)
         val speed = Formatter.formatShortFileSize(this, live.values.sumOf { it.bytesPerSecond })
         val pause = PendingIntent.getService(
             this,
@@ -130,7 +138,7 @@ class DownloadService : Service() {
         return builder()
             .setContentTitle(getString(R.string.notification_active, running.size))
             .setContentText(getString(R.string.notification_speed, speed))
-            .setProgress(100, percent, total <= 0)
+            .setProgress(100, percent, fractions.isEmpty())
             .addAction(
                 Notification.Action.Builder(null, getString(R.string.notification_pause_all), pause).build(),
             )

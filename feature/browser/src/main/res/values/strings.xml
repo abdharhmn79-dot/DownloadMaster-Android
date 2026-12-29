@@ -10,4 +10,6 @@
     <string name="browser_added">Added to the queue.</string>
     <string name="browser_rejected">This link type is not supported.</string>
     <string name="browser_ok">OK</string>
+    <string name="browser_media">Page media</string>
+    <string name="browser_media_count">Media (%1$d)</string>
 </resources>

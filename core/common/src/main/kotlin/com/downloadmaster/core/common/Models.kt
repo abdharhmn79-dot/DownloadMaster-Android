@@ -14,7 +14,7 @@ enum class DownloadStatus {
 
 enum class DownloadError {
     NETWORK, LINK_EXPIRED, AUTH_REQUIRED, HTTP, REMOTE_CHANGED, SIZE_MISMATCH,
-    NO_SPACE, STORAGE, TORRENT, BAD_REQUEST, UNKNOWN,
+    NO_SPACE, STORAGE, TORRENT, BAD_REQUEST, PROTECTED, UNSUPPORTED, UNKNOWN,
 }
 
 /** Declaration order is the scheduling weight. */
@@ -72,11 +72,17 @@ data class Download(
     val errorDetail: String? = null,
     val startedAt: Long? = null,
     val completedAt: Long? = null,
+    /** Set for HLS and DASH downloads; see [StreamSpec]. */
+    val stream: String? = null,
+    val partsDone: Int = 0,
+    val partsTotal: Int = 0,
 ) : Serializable {
     val progress: Float
-        get() = totalBytes?.takeIf { it > 0 }
-            ?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
-            ?: if (status == DownloadStatus.COMPLETED) 1f else 0f
+        get() = when {
+            status == DownloadStatus.COMPLETED -> 1f
+            partsTotal > 0 -> (partsDone.toFloat() / partsTotal).coerceIn(0f, 1f)
+            else -> totalBytes?.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+        }
 }
 
 /** One byte range of a file. [end] is inclusive, or -1 when the size is unknown. */
@@ -95,6 +101,8 @@ data class LiveStats(
     val bytesPerSecond: Long,
     val activeConnections: Int,
     val segments: List<Segment>,
+    val partsDone: Int = 0,
+    val partsTotal: Int = 0,
 ) {
     fun etaSeconds(totalBytes: Long?): Long? =
         if (totalBytes == null || bytesPerSecond <= 0) null
@@ -107,6 +115,7 @@ data class DownloadOptions(
     val destination: String? = null,
     val priority: DownloadPriority = DownloadPriority.NORMAL,
     val startPaused: Boolean = false,
+    val stream: String? = null,
 )
 
 data class NewDownload(

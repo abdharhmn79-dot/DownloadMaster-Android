@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grabber_title">Media on this page</string>
+    <string name="grabber_close">Close</string>
+    <string name="grabber_link">Or paste a media link</string>
+    <string name="grabber_analyze">Analyze</string>
+    <string name="grabber_empty">Nothing detected yet. Play the video, then open this list again.</string>
+    <string name="grabber_retry">Analysis failed. Try again</string>
+    <string name="grabber_download">Download</string>
+    <string name="grabber_video">Video</string>
+    <string name="grabber_audio">Audio</string>
+    <string name="grabber_playlist">Playlist</string>
+    <string name="grabber_link_kind">Link</string>
+    <string name="grabber_audio_only">Audio only</string>
+    <string name="grabber_original">Original quality</string>
+    <string name="grabber_about">about %1$s</string>
+    <string name="grabber_unknown_size">unknown size</string>
+    <string name="grabber_protected">Protected content (DRM or encryption). It cannot be downloaded.</string>
+    <string name="grabber_live">Live streams are not supported.</string>
+    <string name="grabber_unsupported">This format is not supported.</string>
+    <string name="grabber_added">Added to the downloads.</string>
+    <string name="grabber_rejected">This link type is not supported.</string>
+    <string name="grabber_ok">OK</string>
+</resources>

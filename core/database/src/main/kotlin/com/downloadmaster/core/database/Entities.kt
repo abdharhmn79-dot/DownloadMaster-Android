@@ -31,6 +31,9 @@ data class DownloadEntity(
     val errorDetail: String? = null,
     val startedAt: Long? = null,
     val completedAt: Long? = null,
+    val stream: String? = null,
+    @ColumnInfo(defaultValue = "0") val partsDone: Int = 0,
+    @ColumnInfo(defaultValue = "0") val partsTotal: Int = 0,
 )
 
 @Entity(

@@ -27,7 +27,9 @@ class AddDownloadUseCase @Inject constructor(
         }
         // Inspection is best effort: an unreachable server must not lose the user's link.
         // Links that need cookies or authorization are probed by the engine, which protects those headers.
-        val info: RemoteFileInfo? = if (options.headers.isNotEmpty()) {
+        // A pasted playlist or manifest link means "download the video", not the text file.
+        val stream = options.stream ?: StreamSpec.forUrl(check.url)
+        val info: RemoteFileInfo? = if (options.headers.isNotEmpty() || stream != null) {
             null
         } else {
             inspector.inspect(check.url).getOrElse { error ->
@@ -42,7 +44,7 @@ class AddDownloadUseCase @Inject constructor(
         val id = downloads.add(
             NewDownload(
                 check.url, name, type, info?.totalBytes, info?.supportsRanges ?: false,
-                nameFixed = chosen != null, options = options,
+                nameFixed = chosen != null, options = options.copy(stream = stream),
             ),
         )
         return AddDownloadResult.Added(id)

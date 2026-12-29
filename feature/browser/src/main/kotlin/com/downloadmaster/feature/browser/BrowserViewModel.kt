@@ -6,6 +6,8 @@ import com.downloadmaster.core.common.AddDownloadResult
 import com.downloadmaster.core.common.AddDownloadUseCase
 import com.downloadmaster.core.common.DownloadOptions
 import com.downloadmaster.core.security.FileNames
+import com.downloadmaster.feature.videograbber.MediaCatalog
+import com.downloadmaster.feature.videograbber.WebMediaSniffer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +26,11 @@ data class PendingDownload(
 @HiltViewModel
 class BrowserViewModel @Inject constructor(
     private val addDownload: AddDownloadUseCase,
+    catalog: MediaCatalog,
 ) : ViewModel() {
     var currentUrl: String = ""
+    val media = catalog.state
+    val sniffer = WebMediaSniffer(catalog)
 
     private val pendingState = MutableStateFlow<PendingDownload?>(null)
     val pending = pendingState.asStateFlow()

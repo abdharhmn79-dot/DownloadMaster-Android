@@ -51,6 +51,12 @@ class DirectoryPublisher(private val defaultDirectory: () -> File) : FilePublish
     }
 }
 
+/** Joins separate video and audio files that the built-in MP4 joiner cannot handle. */
+interface TrackMuxer {
+    /** Writes [output] as [extension] ("mp4" or "webm"); returns false if the tracks are incompatible. */
+    suspend fun mux(video: File, audio: File, output: File, extension: String): Boolean
+}
+
 data class EngineConfig(
     val maxRetries: Int = 6,
     val retryBaseMillis: Long = 1_000,
@@ -60,4 +66,6 @@ data class EngineConfig(
     val tickMillis: Long = 500,
     val saveMillis: Long = 1_000,
     val readTimeoutMillis: Long = 30_000,
+    /** Request size when a stream track is one large file. */
+    val streamChunkBytes: Long = 2L * 1024 * 1024,
 )

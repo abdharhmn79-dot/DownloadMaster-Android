@@ -51,8 +51,12 @@ internal fun DownloadRow(item: DownloadItem, viewModel: DownloadsViewModel, onOp
     var confirmDelete by remember { mutableStateOf(false) }
     val done = live?.downloadedBytes ?: download.downloadedBytes
     val total = download.totalBytes
+    val liveParts = live?.takeIf { it.partsTotal > 0 }
+    val partsTotal = liveParts?.partsTotal ?: download.partsTotal
+    val partsDone = liveParts?.partsDone ?: download.partsDone
     val fraction = when {
         download.status == DownloadStatus.COMPLETED -> 1f
+        partsTotal > 0 -> (partsDone.toFloat() / partsTotal).coerceIn(0f, 1f)
         total != null && total > 0 -> (done.toFloat() / total).coerceIn(0f, 1f)
         else -> 0f
     }
@@ -86,11 +90,18 @@ internal fun DownloadRow(item: DownloadItem, viewModel: DownloadsViewModel, onOp
                         size(live.bytesPerSecond),
                         eta,
                         live.activeConnections,
-                        live.segments.size,
+                        if (live.partsTotal > 0) maxOf(download.connections, live.activeConnections) else live.segments.size,
                     ),
                     style = small,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+            if (partsTotal > 0 && download.status != DownloadStatus.COMPLETED) {
+                Text(stringResource(R.string.downloads_stream_parts, partsDone, partsTotal), style = small, color = muted)
+            }
+            // A finished download may still carry a note, such as tracks saved as two files.
+            if (download.status == DownloadStatus.COMPLETED) {
+                download.errorDetail?.let { Text(stringResource(R.string.downloads_two_files), style = small) }
             }
             download.error?.let {
                 Text(stringResource(it.message()), style = small, color = MaterialTheme.colorScheme.error)
@@ -226,6 +237,8 @@ private fun DownloadError.message() = when (this) {
     DownloadError.NO_SPACE -> R.string.error_space
     DownloadError.STORAGE -> R.string.error_storage
     DownloadError.TORRENT -> R.string.url_torrent
+    DownloadError.PROTECTED -> R.string.error_protected
+    DownloadError.UNSUPPORTED -> R.string.error_unsupported
     DownloadError.BAD_REQUEST -> R.string.error_request
     DownloadError.UNKNOWN -> R.string.error_unknown
 }

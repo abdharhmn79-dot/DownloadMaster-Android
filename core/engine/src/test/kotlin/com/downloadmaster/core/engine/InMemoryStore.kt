@@ -59,7 +59,7 @@ class InMemoryStore(private val file: File? = null) : EngineStore {
             if (options.startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
             FileCategory.of(download.fileName), id,
             nameFixed = download.nameFixed, priority = options.priority, connections = options.connections,
-            headers = options.headers, destination = options.destination,
+            headers = options.headers, destination = options.destination, stream = options.stream,
         )
         persist()
         id
@@ -89,6 +89,9 @@ class InMemoryStore(private val file: File? = null) : EngineStore {
         synchronized(this) { parts[id] = ArrayList(segments) }
         change(id) { it.copy(downloadedBytes = downloadedBytes) }
     }
+
+    override suspend fun saveStreamProgress(id: Long, downloadedBytes: Long, partsDone: Int, partsTotal: Int) =
+        change(id) { it.copy(downloadedBytes = downloadedBytes, partsDone = partsDone, partsTotal = partsTotal) }
 
     override suspend fun setStatus(id: Long, status: DownloadStatus, error: DownloadError?, detail: String?) =
         change(id) { it.copy(status = status, error = error, errorDetail = detail) }

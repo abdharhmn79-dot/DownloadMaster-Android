@@ -10,4 +10,6 @@
     <string name="browser_added">أُضيف إلى قائمة الانتظار.</string>
     <string name="browser_rejected">هذا النوع من الروابط غير مدعوم.</string>
     <string name="browser_ok">حسناً</string>
+    <string name="browser_media">وسائط الصفحة</string>
+    <string name="browser_media_count">الوسائط (%1$d)</string>
 </resources>

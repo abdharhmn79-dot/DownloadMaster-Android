@@ -1,15 +1,20 @@
 package com.downloadmaster.feature.browser
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -27,11 +34,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalFocusManager
@@ -43,6 +52,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.downloadmaster.core.designsystem.EmptyState
+import com.downloadmaster.feature.videograbber.GrabberScreen
+import kotlinx.coroutines.delay
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -55,6 +66,8 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
     var canGoBack by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     val focus = LocalFocusManager.current
+    val media by viewModel.media.collectAsStateWithLifecycle()
+    var showGrabber by remember { mutableStateOf(false) }
 
     fun open() {
         val url = AddressResolver.resolve(address) ?: return
@@ -65,6 +78,15 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
     }
 
     BackHandler(enabled = canGoBack) { webView?.goBack() }
+    BackHandler(enabled = showGrabber) { showGrabber = false }
+
+    // Players often set their sources after the page has loaded.
+    LaunchedEffect(webView, pageUrl) {
+        while (true) {
+            delay(3_000)
+            webView?.let(viewModel.sniffer::scan)
+        }
+    }
 
     Column(modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -76,8 +98,13 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { open() }),
             trailingIcon = {
-                IconButton(onClick = { webView?.reload() }) {
-                    Icon(Icons.Outlined.Refresh, stringResource(R.string.browser_reload))
+                Row {
+                    IconButton(onClick = { webView?.let(viewModel.sniffer::scan); showGrabber = true }) {
+                        Icon(Icons.Outlined.VideoLibrary, stringResource(R.string.browser_media))
+                    }
+                    IconButton(onClick = { webView?.reload() }) {
+                        Icon(Icons.Outlined.Refresh, stringResource(R.string.browser_reload))
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -94,7 +121,34 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
                         settings.domStorageEnabled = true
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
+                        val agent = settings.userAgentString
+                        // Requests made by service workers bypass the WebViewClient.
+                        ServiceWorkerController.getInstance().setServiceWorkerClient(
+                            object : ServiceWorkerClient() {
+                                override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
+                                    viewModel.sniffer.onRequest(request, agent)
+                                    return null
+                                }
+                            },
+                        )
                         webViewClient = object : WebViewClient() {
+                            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                                viewModel.sniffer.onPageStarted(url)
+                            }
+
+                            override fun onPageFinished(view: WebView, url: String) {
+                                viewModel.sniffer.scan(view)
+                            }
+
+                            // Observes only: returning null lets the WebView load the resource itself.
+                            override fun shouldInterceptRequest(
+                                view: WebView,
+                                request: WebResourceRequest,
+                            ): WebResourceResponse? {
+                                viewModel.sniffer.onRequest(request, agent)
+                                return null
+                            }
+
                             // Anything that is not a web page (magnet, intent, file) is blocked.
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                                 request.url.scheme?.lowercase() !in setOf("http", "https")
@@ -126,7 +180,19 @@ fun BrowserScreen(modifier: Modifier = Modifier, viewModel: BrowserViewModel = h
                 },
                 onRelease = { it.destroy() },
             )
-            if (pageUrl.isEmpty()) {
+            if (media.items.isNotEmpty() && !showGrabber) {
+                ExtendedFloatingActionButton(
+                    onClick = { showGrabber = true },
+                    icon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
+                    text = { Text(stringResource(R.string.browser_media_count, media.items.size)) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                )
+            }
+            if (showGrabber) {
+                // Drawn over the WebView so the page and its player are not reloaded.
+                GrabberScreen(onClose = { showGrabber = false })
+            }
+            if (pageUrl.isEmpty() && !showGrabber) {
                 EmptyState(
                     Icons.Outlined.Language,
                     stringResource(R.string.browser_start_title),

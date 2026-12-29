@@ -185,6 +185,18 @@ internal class EngineHttp(base: OkHttpClient, config: EngineConfig) {
     }
 }
 
+/**
+ * Headers for a resource that a playlist or manifest points to. Cookies, authorization and
+ * custom headers stay with the host they were given for.
+ */
+internal fun headersFor(url: String, source: String, headers: Map<String, String>): Map<String, String> {
+    val target = url.toHttpUrlOrNull()
+    val origin = source.toHttpUrlOrNull()
+    val same = target != null && origin != null && target.host == origin.host && target.port == origin.port &&
+        (target.isHttps || !origin.isHttps)
+    return if (same) headers else headers.filterKeys { it.lowercase() in portableHeaders || it.equals("Origin", true) }
+}
+
 internal fun failureFor(response: Response): Exception {
     val message = "HTTP ${response.code}"
     return when (response.code) {

@@ -3,11 +3,13 @@ package com.downloadmaster.core.background
 import android.content.Context
 import com.downloadmaster.core.common.DownloadController
 import com.downloadmaster.core.common.EngineStore
+import com.downloadmaster.core.common.MediaAnalyzer
 import com.downloadmaster.core.common.SettingsRepository
 import com.downloadmaster.core.engine.DirectoryPublisher
 import com.downloadmaster.core.engine.DownloadEngine
 import com.downloadmaster.core.engine.FilePublisher
 import com.downloadmaster.core.engine.NetworkMonitor
+import com.downloadmaster.core.engine.TrackMuxer
 import com.downloadmaster.core.storage.DownloadStorage
 import dagger.Module
 import dagger.Provides
@@ -34,6 +36,12 @@ object EngineModule {
         SafPublisher(context, DirectoryPublisher { storage.directory() })
 
     @Provides
+    fun trackMuxer(): TrackMuxer = AndroidTrackMuxer()
+
+    @Provides
+    fun mediaAnalyzer(engine: DownloadEngine): MediaAnalyzer = engine.analyzer
+
+    @Provides
     @Singleton
     fun engine(
         store: EngineStore,
@@ -42,6 +50,7 @@ object EngineModule {
         publisher: FilePublisher,
         network: NetworkMonitor,
         settings: SettingsRepository,
+        muxer: TrackMuxer,
     ): DownloadEngine = DownloadEngine(
         store = store,
         client = client,
@@ -50,6 +59,7 @@ object EngineModule {
         network = network,
         settings = settings.settings,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        muxer = muxer,
     )
 
     @Provides

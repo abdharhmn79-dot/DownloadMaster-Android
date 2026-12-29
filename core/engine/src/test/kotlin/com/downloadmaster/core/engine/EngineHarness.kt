@@ -25,7 +25,7 @@ class FakeNetwork : NetworkMonitor {
 
 val testConfig = EngineConfig(
     maxRetries = 3, retryBaseMillis = 20, retryMaxMillis = 100,
-    minPartBytes = 16 * 1024, tickMillis = 20, saveMillis = 50, readTimeoutMillis = 5_000,
+    minPartBytes = 16 * 1024, streamChunkBytes = 32 * 1024, tickMillis = 20, saveMillis = 50, readTimeoutMillis = 5_000,
 )
 
 class Harness(

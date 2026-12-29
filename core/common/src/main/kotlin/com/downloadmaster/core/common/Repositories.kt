@@ -28,6 +28,7 @@ interface EngineStore : DownloadRepository {
     suspend fun segments(id: Long): List<Segment>
     suspend fun replaceSegments(id: Long, segments: List<Segment>)
     suspend fun saveProgress(id: Long, downloadedBytes: Long, segments: List<Segment>)
+    suspend fun saveStreamProgress(id: Long, downloadedBytes: Long, partsDone: Int, partsTotal: Int)
     suspend fun setStatus(id: Long, status: DownloadStatus, error: DownloadError? = null, detail: String? = null)
     suspend fun setMetadata(
         id: Long,

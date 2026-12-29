@@ -5,6 +5,9 @@ import com.downloadmaster.core.common.DownloadError
 import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.LiveStats
+import com.downloadmaster.core.common.MediaBlock
+import com.downloadmaster.core.common.StreamSpec
+import com.downloadmaster.core.engine.media.StreamBlocked
 import com.downloadmaster.core.common.Segment
 import com.downloadmaster.core.security.FileNames
 import com.downloadmaster.core.security.UrlValidator
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Response
 
 private const val SYNC_EVERY = 4L * 1024 * 1024
+private const val SAMPLE_BYTES = 32L * 1024
 private val contentRange = Regex("""bytes (\d+)-(\d+)/(\d+)""")
 
 /** Takes one download from its current state on disk to COMPLETED or FAILED. */
@@ -39,6 +43,7 @@ internal class TaskRunner(
     private val network: NetworkMonitor,
     private val live: MutableStateFlow<Map<Long, LiveStats>>,
     private val config: EngineConfig,
+    private val streams: StreamRunner,
 ) {
     suspend fun run(id: Long, defaultConnections: Int) {
         try {
@@ -47,7 +52,12 @@ internal class TaskRunner(
             throw cancelled
         } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
-            val error = (failure as? DownloadFailure)?.error ?: DownloadError.UNKNOWN
+            val error = when (failure) {
+                is DownloadFailure -> failure.error
+                is StreamBlocked ->
+                    if (failure.block == MediaBlock.PROTECTED) DownloadError.PROTECTED else DownloadError.UNSUPPORTED
+                else -> DownloadError.UNKNOWN
+            }
             if (error == DownloadError.NETWORK && !network.state.value.connected) {
                 store.setStatus(id, DownloadStatus.WAITING_NETWORK)
                 return
@@ -62,25 +72,32 @@ internal class TaskRunner(
         var task = store.find(id) ?: return
         if (task.startedAt == null) store.markStarted(id, System.currentTimeMillis())
         store.setStatus(id, DownloadStatus.CONNECTING)
+        task.stream?.let(StreamSpec::decode)?.let { spec ->
+            streams.run(task, spec, task.connections.takeIf { it > 0 } ?: defaultConnections)
+            return
+        }
         var restarts = 0
         while (true) {
             try {
                 // A server that keeps breaking ranged requests gets a single connection.
                 val connections = if (restarts >= 2) 1 else task.connections.takeIf { it > 0 } ?: defaultConnections
-                attempt(task, connections, allowRanges = restarts < 2)
+                attempt(task, connections, allowRanges = restarts < 2, trustValidators = restarts == 0)
                 return
             } catch (_: RemoteChanged) {
                 if (++restarts > 3) {
                     throw DownloadFailure(DownloadError.REMOTE_CHANGED, "The file keeps changing on the server")
                 }
-                parts.clear(id)
-                store.replaceSegments(id, emptyList())
                 task = store.find(id) ?: return
             }
         }
     }
 
-    private suspend fun attempt(task: Download, connections: Int, allowRanges: Boolean) {
+    private suspend fun attempt(
+        task: Download,
+        connections: Int,
+        allowRanges: Boolean,
+        trustValidators: Boolean,
+    ) {
         val id = task.id
         val probe = retrying { http.probe(task.url, task.headers) }
         val saved = store.segments(id)
@@ -98,7 +115,23 @@ internal class TaskRunner(
             throw DownloadFailure(DownloadError.TORRENT, "Torrent files are not supported")
         }
 
-        val resumable = allowRanges && saved.isNotEmpty() && probe.supportsRanges && sameFile(task, probe)
+        // Without validators worth trusting, the saved bytes themselves are the evidence.
+        var trusted = if (trustValidators) probe else probe.copy(etag = null, lastModified = null)
+        val restored = if (saved.isEmpty()) saved else parts.progress(id, saved)
+        var restartReason: String? = null
+        var resumable = false
+        if (restored.any { it.downloaded > 0 }) {
+            when {
+                !allowRanges || !probe.supportsRanges -> restartReason = "the server did not accept resuming"
+                task.totalBytes != probe.totalBytes -> restartReason = "the file size on the server changed"
+                trustValidators && sameValidators(task, probe) -> resumable = true
+                savedBytesMatch(task, probe, restored) -> {
+                    resumable = true
+                    trusted = probe.copy(etag = null, lastModified = null)
+                }
+                else -> restartReason = "the saved data differs from the server"
+            }
+        }
         val segments = if (resumable) {
             saved
         } else {
@@ -106,22 +139,24 @@ internal class TaskRunner(
             planSegments(probe.totalBytes, probe.supportsRanges && allowRanges, connections, config.minPartBytes)
                 .also { store.replaceSegments(id, it) }
         }
+        restartReason?.let { store.logError("download $id", "Restarted from zero: $it") }
         store.setMetadata(
             id, name, probe.mimeType, probe.totalBytes, probe.supportsRanges, probe.etag, probe.lastModified,
         )
         parts.prepare(id)
-        val restored = parts.progress(id, segments)
-        val remaining = probe.totalBytes?.minus(restored.sumOf { it.downloaded }) ?: 0
-        val mergeSpace = if (restored.size > 1) restored.maxOf { it.length ?: 0 } else 0
+        val current = parts.progress(id, segments)
+        val remaining = probe.totalBytes?.minus(current.sumOf { it.downloaded }) ?: 0
+        val mergeSpace = if (current.size > 1) current.maxOf { it.length ?: 0 } else 0
         if (parts.usableSpace() < remaining + mergeSpace) {
             throw DownloadFailure(DownloadError.NO_SPACE, "Not enough free storage")
         }
 
-        transfer(task, probe, restored, ranged = probe.supportsRanges && allowRanges)
+        val note = restartReason?.let { "Restarted from zero: $it" }
+        transfer(task, trusted, current, ranged = probe.supportsRanges && allowRanges, note = note)
 
         store.setStatus(id, DownloadStatus.MERGING)
         val merged = withContext(ioDispatcher) {
-            storage { parts.merge(id, restored) { ensureActive() } }
+            storage { parts.merge(id, current) { ensureActive() } }
         }
         val size = merged.length()
         if (probe.totalBytes != null && size != probe.totalBytes) {
@@ -141,14 +176,53 @@ internal class TaskRunner(
         }
     }
 
-    /** Resume is allowed only if the size and a validator both match. */
-    private fun sameFile(task: Download, probe: Probe): Boolean = when {
-        task.totalBytes != probe.totalBytes -> false
+    private fun sameValidators(task: Download, probe: Probe): Boolean = when {
         task.etag != null || probe.etag != null -> task.etag == probe.etag
         else -> task.lastModified != null && task.lastModified == probe.lastModified
     }
 
-    private suspend fun transfer(task: Download, probe: Probe, segments: List<Segment>, ranged: Boolean) {
+    /**
+     * Downloads again the last bytes saved in every part, plus the start of the file,
+     * and compares them with the disk. Used when the server's validators are missing
+     * or changed. A connection failure throws, which keeps the parts.
+     */
+    private suspend fun savedBytesMatch(task: Download, probe: Probe, segments: List<Segment>): Boolean {
+        val started = segments.filter { it.downloaded > 0 }
+        val samples = buildList {
+            started.firstOrNull()?.let { add(Triple(it, 0L, minOf(SAMPLE_BYTES, it.downloaded))) }
+            started.forEach {
+                val count = minOf(SAMPLE_BYTES, it.downloaded)
+                add(Triple(it, it.downloaded - count, count))
+            }
+        }
+        return samples.all { (segment, offset, count) ->
+            val from = segment.start + offset
+            val local = parts.read(task.id, segment, offset, count.toInt())
+            val range = mapOf("Range" to "bytes=$from-${from + count - 1}")
+            retrying {
+                http.get(task.url, task.headers, range) { response ->
+                    when (response.code) {
+                        206 -> {
+                            val match = contentRange.find(response.header("Content-Range").orEmpty())
+                            match != null && match.groupValues[1].toLong() == from &&
+                                match.groupValues[3].toLong() == probe.totalBytes &&
+                                response.body?.source()?.readByteArray(count)?.contentEquals(local) == true
+                        }
+                        200 -> false
+                        else -> throw failureFor(response)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun transfer(
+        task: Download,
+        probe: Probe,
+        segments: List<Segment>,
+        ranged: Boolean,
+        note: String?,
+    ) {
         val id = task.id
         val counters = segments.map { AtomicLong(it.downloaded) }
         val active = AtomicInteger()
@@ -156,7 +230,7 @@ internal class TaskRunner(
         fun total() = counters.sumOf { it.get() }
 
         store.saveProgress(id, total(), snapshot())
-        store.setStatus(id, DownloadStatus.DOWNLOADING)
+        store.setStatus(id, DownloadStatus.DOWNLOADING, detail = note)
         try {
             coroutineScope {
                 val ticker = launch {
@@ -294,27 +368,30 @@ internal class TaskRunner(
         throw DownloadFailure(kind, error.message ?: "Storage error")
     }
 
-    /** Exponential back-off. The failure count resets whenever bytes arrived. */
-    private suspend fun <T> retrying(progress: () -> Long = { 0 }, block: suspend () -> T): T {
-        var failures = 0
-        var last = progress()
-        while (true) {
-            try {
-                return block()
-            } catch (error: IOException) {
-                currentCoroutineContext().ensureActive()
-                // Includes bytes that other parts received while this one was waiting.
-                val now = progress()
-                if (now > last) failures = 0
-                last = now
-                if (++failures > config.maxRetries) {
-                    val kind = (error as? RetryLater)?.exhausted ?: DownloadError.NETWORK
-                    throw DownloadFailure(kind, error.message ?: error.javaClass.simpleName)
-                }
-                val backoff = (config.retryBaseMillis shl (failures - 1).coerceAtMost(16))
-                    .coerceAtMost(config.retryMaxMillis)
-                delay((error as? RetryLater)?.afterMillis ?: backoff)
+    private suspend fun <T> retrying(progress: () -> Long = { 0 }, block: suspend () -> T): T =
+        retrying(config, progress, block)
+}
+
+/** Exponential back-off. The failure count resets whenever bytes arrived. */
+internal suspend fun <T> retrying(config: EngineConfig, progress: () -> Long, block: suspend () -> T): T {
+    var failures = 0
+    var last = progress()
+    while (true) {
+        try {
+            return block()
+        } catch (error: IOException) {
+            currentCoroutineContext().ensureActive()
+            // Includes bytes that other parts received while this one was waiting.
+            val now = progress()
+            if (now > last) failures = 0
+            last = now
+            if (++failures > config.maxRetries) {
+                val kind = (error as? RetryLater)?.exhausted ?: DownloadError.NETWORK
+                throw DownloadFailure(kind, error.message ?: error.javaClass.simpleName)
             }
+            val backoff = (config.retryBaseMillis shl (failures - 1).coerceAtMost(16))
+                .coerceAtMost(config.retryMaxMillis)
+            delay((error as? RetryLater)?.afterMillis ?: backoff)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.downloadmaster.core.engine
 
 import com.downloadmaster.core.common.AppSettings
+import com.downloadmaster.core.common.Download
 import com.downloadmaster.core.common.DownloadError
 import com.downloadmaster.core.common.DownloadOptions
 import com.downloadmaster.core.common.DownloadPriority
@@ -209,17 +210,57 @@ class DownloadEngineTest {
         assertContent(h.finish(id).finalPath, 2 * MB, seed = 9)
     }
 
-    @Test fun withoutValidatorsResumeStartsOver() = runBlocking {
-        val resource = server.add("/v", Resource(2 * MB, etag = null, delayMillis = 10))
+    /** Pauses midway, lets [change] alter the server, resumes and returns the finished download. */
+    private suspend fun pauseThenResume(path: String, resource: Resource, change: () -> Unit = {}): Download {
         val h = harness()
-        val id = h.add(server.url("/v"), options = connections(4))
-        h.awaitBytes(id, 200_000)
+        val id = h.add(server.url(path), options = connections(4))
+        h.awaitBytes(id, 400_000)
         h.engine.pause(id)
+        assertTrue(h.store.segments(id).sumOf { it.downloaded } >= 400_000)
         resource.delayMillis = 0
+        change()
         server.requests.clear()
         h.engine.resume(id)
-        assertContent(h.finish(id).finalPath, 2 * MB)
-        assertTrue(server.rangeStarts("/v").drop(1).all { it % (MB / 2) == 0L })
+        return h.finish(id)
+    }
+
+    /** True if some request continued from inside a part instead of from its first byte. */
+    private fun continuedMidPart(path: String) =
+        server.rangeStarts(path).drop(1).any { it % (MB / 2) != 0L }
+
+    private fun bytesRequested(path: String): Long = synchronized(server.requests) {
+        server.requests.filter { it.first == path }.mapNotNull { it.second["range"] }.drop(1).sumOf {
+            val (from, to) = it.removePrefix("bytes=").split('-')
+            to.toLong() - from.toLong() + 1
+        }
+    }
+
+    @Test fun serverWithoutValidatorsResumesAfterComparingBytes() = runBlocking {
+        val resource = server.add("/v", Resource(2 * MB, etag = null, delayMillis = 15))
+        assertContent(pauseThenResume("/v", resource).finalPath, 2 * MB)
+        assertTrue(continuedMidPart("/v"))
+        assertTrue("did not fetch the whole file again", bytesRequested("/v") < 2 * MB)
+    }
+
+    @Test fun serverWithChangingValidatorsResumes() = runBlocking {
+        val resource = server.add("/u", Resource(2 * MB, unstableValidators = true, delayMillis = 15))
+        assertContent(pauseThenResume("/u", resource).finalPath, 2 * MB)
+        assertTrue(continuedMidPart("/u"))
+        assertTrue("did not fetch the whole file again", bytesRequested("/u") < 2 * MB)
+    }
+
+    @Test fun serverThatRejectsIfRangeResumes() = runBlocking {
+        val resource = server.add("/i", Resource(2 * MB, delayMillis = 15))
+        // It starts rejecting the header only once there is something to resume.
+        assertContent(pauseThenResume("/i", resource) { resource.rejectsIfRange = true }.finalPath, 2 * MB)
+        assertTrue(continuedMidPart("/i"))
+        assertTrue("never fell back to a fresh full download", server.requests.all { "range" in it.second })
+    }
+
+    @Test fun changedContentWithoutValidatorsStartsOver() = runBlocking {
+        val resource = server.add("/cv", Resource(2 * MB, etag = null, delayMillis = 15))
+        val done = pauseThenResume("/cv", resource) { resource.seed = 9 }
+        assertContent(done.finalPath, 2 * MB, seed = 9)
     }
 
     @Test fun restartRecoversAnInterruptedDownload() = runBlocking {

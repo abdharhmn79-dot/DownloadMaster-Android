@@ -65,4 +65,8 @@
     <string name="url_invalid">This link is not valid.</string>
     <string name="url_scheme">Only http and https links are supported.</string>
     <string name="url_torrent">Torrent and magnet links are not supported.</string>
+    <string name="downloads_stream_parts">Segments: %1$d / %2$d</string>
+    <string name="downloads_two_files">Audio was saved as a separate file.</string>
+    <string name="error_protected">Protected content (DRM or encryption) is not downloaded.</string>
+    <string name="error_unsupported">This stream is not supported.</string>
 </resources>

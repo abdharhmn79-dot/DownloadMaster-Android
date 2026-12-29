@@ -44,6 +44,12 @@ interface DownloadDao {
     @Query("UPDATE downloads SET downloadedBytes = :bytes, updatedAt = :now WHERE id = :id")
     suspend fun setDownloaded(id: Long, bytes: Long, now: Long)
 
+    @Query(
+        "UPDATE downloads SET downloadedBytes = :bytes, partsDone = :done, partsTotal = :total, " +
+            "updatedAt = :now WHERE id = :id",
+    )
+    suspend fun setStreamProgress(id: Long, bytes: Long, done: Int, total: Int, now: Long)
+
     @Query("UPDATE downloads SET startedAt = :time WHERE id = :id")
     suspend fun setStarted(id: Long, time: Long)
 

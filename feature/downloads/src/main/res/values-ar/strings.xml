@@ -65,4 +65,8 @@
     <string name="url_invalid">هذا الرابط غير صالح.</string>
     <string name="url_scheme">تُدعم روابط http وhttps فقط.</string>
     <string name="url_torrent">روابط التورنت وMagnet غير مدعومة.</string>
+    <string name="downloads_stream_parts">المقاطع: %1$d / %2$d</string>
+    <string name="downloads_two_files">حُفظ الصوت في ملف منفصل.</string>
+    <string name="error_protected">المحتوى المحمي (DRM أو تشفير) لا يُنزَّل.</string>
+    <string name="error_unsupported">هذا البث غير مدعوم.</string>
 </resources>

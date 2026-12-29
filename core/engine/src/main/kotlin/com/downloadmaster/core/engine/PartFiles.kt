@@ -69,6 +69,16 @@ internal class PartFiles(private val root: File) {
         }
     }
 
+    /** Reads saved bytes of a part, also when an interrupted merge already moved them to part 0. */
+    fun read(id: Long, segment: Segment, offset: Long, count: Int): ByteArray {
+        val own = part(id, segment.index)
+        val (file, position) = if (own.exists()) own to offset else part(id, 0) to segment.start + offset
+        return RandomAccessFile(file, "r").use { input ->
+            input.seek(position)
+            ByteArray(count).also(input::readFully)
+        }
+    }
+
     /**
      * Appends every part to part 0, deleting each after it is synced. At most one
      * part of extra space is needed, and an interrupted merge can simply run again.
