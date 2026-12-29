@@ -59,7 +59,7 @@ class MediaCatalog @Inject constructor() {
 
     private fun insert(media: DetectedMedia) {
         mutableState.update { state ->
-            if (state.items.size >= MAX_ITEMS || state.items.any { it.url == media.url }) {
+            val norm = media.url.substringBefore("#"); if (state.items.size >= MAX_ITEMS || state.items.any { it.url.substringBefore("#") == norm }) {
                 state
             } else {
                 // Playlists and manifests first: they carry the quality choices.

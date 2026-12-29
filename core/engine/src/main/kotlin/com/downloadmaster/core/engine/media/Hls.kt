@@ -1,6 +1,7 @@
 package com.downloadmaster.core.engine.media
 
 import com.downloadmaster.core.common.MediaBlock
+import java.nio.ByteBuffer
 import okhttp3.HttpUrl
 
 internal data class HlsVariant(
@@ -28,7 +29,7 @@ internal data class HlsMaster(val variants: List<HlsVariant>, val audios: List<H
 
 internal data class HlsPlaylist(val plan: TrackPlan, val seconds: Double)
 
-/** RFC 8216. Any encryption is reported as protected: the app never fetches or applies keys. */
+/** RFC 8216. Supports NONE and AES-128 (with key URI); blocks DRM / SAMPLE-AES. */
 internal object HlsParser {
     private val attribute = Regex("""([A-Z0-9-]+)=("[^"]*"|[^,]*)""")
 
@@ -44,12 +45,31 @@ internal object HlsParser {
     private fun resolve(base: HttpUrl, uri: String): String = base.resolve(uri)?.toString()
         ?: throw StreamBlocked(MediaBlock.UNSUPPORTED, "The playlist uses an address that is not http or https")
 
-    private fun checkKey(line: String) {
+    private fun parseKey(line: String, base: HttpUrl): SegmentKey? {
         val values = attributes(line)
-        if (values["METHOD"] != null && values["METHOD"] != "NONE") {
-            throw StreamBlocked(MediaBlock.PROTECTED, "The stream is encrypted (${values["METHOD"]})")
+        val method = values["METHOD"]
+        if (method == null || method == "NONE") return null
+        if (method != "AES-128") {
+            throw StreamBlocked(MediaBlock.PROTECTED, "The stream uses unsupported encryption ($method)")
         }
+        val keyFormat = values["KEYFORMAT"]
+        if (keyFormat != null && keyFormat != "identity") {
+            throw StreamBlocked(MediaBlock.PROTECTED, "The stream uses DRM key format ($keyFormat)")
+        }
+        val rawUri = values["URI"]?.takeIf { it.isNotBlank() }
+            ?: throw StreamBlocked(MediaBlock.PROTECTED, "Missing AES-128 key URI")
+        val resolvedUri = resolve(base, rawUri)
+        val ivHex = values["IV"]?.removePrefix("0x")?.removePrefix("0X")
+        val ivBytes = if (ivHex != null && ivHex.length == 32) {
+            ByteArray(16) { i -> ivHex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+        } else {
+            null
+        }
+        return SegmentKey(resolvedUri, ivBytes)
     }
+
+    private fun sequenceIv(seq: Long): ByteArray =
+        ByteBuffer.allocate(16).putLong(0L).putLong(seq).array()
 
     fun parseMaster(text: String, base: HttpUrl): HlsMaster {
         val variants = mutableListOf<HlsVariant>()
@@ -57,7 +77,7 @@ internal object HlsParser {
         var pending: Map<String, String>? = null
         for (line in lines(text)) {
             when {
-                line.startsWith("#EXT-X-SESSION-KEY") -> checkKey(line)
+                line.startsWith("#EXT-X-SESSION-KEY") -> parseKey(line, base)
                 line.startsWith("#EXT-X-STREAM-INF") -> pending = attributes(line)
                 line.startsWith("#EXT-X-MEDIA:") -> {
                     val values = attributes(line)
@@ -88,6 +108,8 @@ internal object HlsParser {
         var seconds = 0.0
         var pendingRange: String? = null
         var ended = false
+        var currentKey: SegmentKey? = null
+        var mediaSequence = 0L
         val nextOffset = HashMap<String, Long>()
 
         fun range(spec: String, url: String): LongRange {
@@ -99,7 +121,9 @@ internal object HlsParser {
 
         for (line in lines(text)) {
             when {
-                line.startsWith("#EXT-X-KEY") -> checkKey(line)
+                line.startsWith("#EXT-X-MEDIA-SEQUENCE:") ->
+                    mediaSequence = line.substringAfter(':').trim().toLongOrNull() ?: 0L
+                line.startsWith("#EXT-X-KEY") -> currentKey = parseKey(line, base)
                 line.startsWith("#EXTINF:") ->
                     seconds += line.substringAfter(':').substringBefore(',').toDoubleOrNull() ?: 0.0
                 line.startsWith("#EXT-X-BYTERANGE:") -> pendingRange = line.substringAfter(':')
@@ -107,7 +131,10 @@ internal object HlsParser {
                 line.startsWith("#EXT-X-MAP:") -> {
                     val values = attributes(line)
                     val url = resolve(base, values["URI"].orEmpty())
-                    val map = StreamPiece(url, values["BYTERANGE"]?.let { range(it, url) })
+                    val effectiveKey = currentKey?.let { k ->
+                        if (k.iv != null) k else k.copy(iv = sequenceIv(mediaSequence))
+                    }
+                    val map = StreamPiece(url, values["BYTERANGE"]?.let { range(it, url) }, effectiveKey)
                     if (init != null && init != map) {
                         throw StreamBlocked(MediaBlock.UNSUPPORTED, "The segments cannot be joined: their format changes")
                     }
@@ -115,7 +142,11 @@ internal object HlsParser {
                 }
                 !line.startsWith("#") -> {
                     val url = resolve(base, line)
-                    pieces += StreamPiece(url, pendingRange?.let { range(it, url) })
+                    val seq = mediaSequence + pieces.size
+                    val effectiveKey = currentKey?.let { k ->
+                        if (k.iv != null) k else k.copy(iv = sequenceIv(seq))
+                    }
+                    pieces += StreamPiece(url, pendingRange?.let { range(it, url) }, effectiveKey)
                     pendingRange = null
                     if (pieces.size > MAX_PIECES) throw StreamBlocked(MediaBlock.UNSUPPORTED, "Too many segments")
                 }
