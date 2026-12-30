@@ -13,6 +13,7 @@ import com.downloadmaster.core.engine.media.TrackPlan
 import com.downloadmaster.core.security.FileNames
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.NonCancellable
@@ -25,8 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Response
 
@@ -143,10 +142,12 @@ internal class StreamRunner(
                         delay(config.tickMillis)
                     }
                 }
-                val gate = Semaphore(connections.coerceIn(1, 32))
-                pending.map { job ->
+                // Workers take segments in order, so the file fills from the start.
+                val queue = ConcurrentLinkedQueue(pending)
+                List(minOf(connections.coerceIn(1, 32), pending.size)) {
                     launch {
-                        gate.withPermit {
+                        while (true) {
+                            val job = queue.poll() ?: break
                             val headers = headersFor(job.piece.url, task.url, task.headers)
                             retrying(config, bytes::get) { fetch(job, headers, bytes, active, total) }
                             done.incrementAndGet()

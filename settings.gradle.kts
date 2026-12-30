@@ -16,7 +16,7 @@ rootProject.name = "DownloadMaster"
 include(
     ":app",
     ":core:common", ":core:database", ":core:network", ":core:storage",
-    ":core:security", ":core:designsystem", ":core:engine", ":core:background",
+    ":core:security", ":core:designsystem", ":core:engine", ":core:background", ":core:files",
     ":feature:downloads", ":feature:browser", ":feature:videograbber",
     ":feature:filemanager", ":feature:mediaplayer", ":feature:scheduler",
     ":feature:settings", ":feature:cloud",

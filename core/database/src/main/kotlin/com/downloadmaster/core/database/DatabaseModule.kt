@@ -3,6 +3,7 @@ package com.downloadmaster.core.database
 import android.content.Context
 import androidx.room.Room
 import com.downloadmaster.core.common.BrowserRepository
+import com.downloadmaster.core.common.DownloadLocations
 import com.downloadmaster.core.common.DownloadRepository
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.SettingsRepository
@@ -31,6 +32,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun browser(repository: RoomBrowserRepository): BrowserRepository = repository
+
+    @Provides
+    fun locations(repository: RoomDownloadRepository): DownloadLocations = repository
 
     @Provides
     @Singleton

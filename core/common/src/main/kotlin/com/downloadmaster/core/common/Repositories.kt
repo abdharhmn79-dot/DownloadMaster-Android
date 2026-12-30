@@ -44,3 +44,9 @@ interface EngineStore : DownloadRepository {
     suspend fun setPriority(id: Long, priority: DownloadPriority)
     suspend fun setUrl(id: Long, url: String)
 }
+
+/** Keeps download records in step when the file manager moves or deletes their files. */
+interface DownloadLocations {
+    /** [new] is null when the item was deleted. Items inside a moved folder follow it. */
+    suspend fun relocate(old: String, new: String?)
+}

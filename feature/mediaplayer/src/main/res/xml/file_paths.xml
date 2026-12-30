@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-files-path name="downloads" path="Download/" />
+    <external-files-path name="external" path="." />
     <files-path name="internal_downloads" path="downloads/" />
+    <!-- The app's own folder on a removable card; no other tag reaches it. -->
+    <root-path name="volumes" path="storage/" />
 </paths>

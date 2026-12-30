@@ -16,6 +16,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +47,7 @@ fun MainScreen() {
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
     val context = LocalContext.current
+    var requestedFile by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun open(tab: Tab) {
         navigation.navigate(tab.route) {
@@ -75,9 +79,29 @@ fun MainScreen() {
             composable(Tab.HOME.route) {
                 HomeScreen(onDownloads = { open(Tab.DOWNLOADS) }, onBrowser = { open(Tab.BROWSER) })
             }
-            composable(Tab.DOWNLOADS.route) { DownloadsScreen(onOpen = { FileOpener.open(context, it) }) }
+            composable(Tab.DOWNLOADS.route) {
+                DownloadsScreen(
+                    onOpen = { location ->
+                        // Apps and archives are inspected in the file manager before anything else.
+                        val name = location.substringAfterLast('/').substringAfterLast("%2F").lowercase()
+                        if (name.substringAfterLast('.') in setOf("apk", "apks", "xapk", "apkm", "zip", "rar")) {
+                            requestedFile = location
+                            open(Tab.FILES)
+                            true
+                        } else {
+                            FileOpener.open(context, location)
+                        }
+                    },
+                )
+            }
             composable(Tab.BROWSER.route) { BrowserScreen(onOpenDownloads = { open(Tab.DOWNLOADS) }) }
-            composable(Tab.FILES.route) { FilesScreen(onOpen = { FileOpener.open(context, it) }) }
+            composable(Tab.FILES.route) {
+                FilesScreen(
+                    onOpen = { FileOpener.open(context, it) },
+                    requested = requestedFile,
+                    onRequestHandled = { requestedFile = null },
+                )
+            }
             composable(Tab.SETTINGS.route) { SettingsScreen() }
         }
     }

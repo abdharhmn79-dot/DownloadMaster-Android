@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 data class HeaderRow(val id: Long, val headers: String)
 
+data class LocationRow(val id: Long, val destinationPath: String)
+
 @Dao
 interface DownloadDao {
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC, id DESC")
@@ -57,6 +59,12 @@ interface DownloadDao {
 
     @Query("UPDATE downloads SET headers = :headers WHERE id = :id")
     suspend fun setHeaders(id: Long, headers: String)
+
+    @Query("SELECT id, destinationPath FROM downloads WHERE destinationPath IS NOT NULL")
+    suspend fun locations(): List<LocationRow>
+
+    @Query("UPDATE downloads SET destinationPath = :path WHERE id = :id")
+    suspend fun setLocation(id: Long, path: String?)
 
     @Query("UPDATE downloads SET startedAt = :time WHERE id = :id")
     suspend fun setStarted(id: Long, time: Long)

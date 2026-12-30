@@ -30,7 +30,7 @@ enum class FileCategory {
             listOf("jpg", "jpeg", "png", "gif", "webp", "heic").forEach { put(it, IMAGE) }
             listOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "epub").forEach { put(it, DOCUMENT) }
             listOf("zip", "rar", "7z", "tar", "gz", "xz").forEach { put(it, ARCHIVE) }
-            listOf("apk", "apks", "xapk").forEach { put(it, APP) }
+            listOf("apk", "apks", "xapk", "apkm").forEach { put(it, APP) }
         }
 
         fun of(fileName: String, mimeType: String? = null): FileCategory {

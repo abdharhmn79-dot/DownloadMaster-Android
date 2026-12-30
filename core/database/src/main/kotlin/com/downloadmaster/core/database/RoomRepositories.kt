@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.downloadmaster.core.common.AppSettings
 import com.downloadmaster.core.common.Download
 import com.downloadmaster.core.common.DownloadError
+import com.downloadmaster.core.common.DownloadLocations
 import com.downloadmaster.core.common.DownloadPriority
 import com.downloadmaster.core.common.EngineStore
 import com.downloadmaster.core.common.Segment
@@ -12,6 +13,7 @@ import com.downloadmaster.core.common.FileCategory
 import com.downloadmaster.core.common.NewDownload
 import com.downloadmaster.core.common.SettingsRepository
 import com.downloadmaster.core.common.ThemeMode
+import com.downloadmaster.core.common.relocatedPath
 import com.downloadmaster.core.security.SecretCipher
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +25,17 @@ private const val DEFAULT_QUEUE_ID = 1L
 class RoomDownloadRepository @Inject constructor(
     private val database: AppDatabase,
     private val cipher: SecretCipher,
-) : EngineStore {
+) : EngineStore, DownloadLocations {
+
+    override suspend fun relocate(old: String, new: String?) {
+        database.withTransaction {
+            database.downloads().locations().forEach { row ->
+                val path = relocatedPath(row.destinationPath, old, new)
+                if (path != row.destinationPath) database.downloads().setLocation(row.id, path)
+            }
+        }
+    }
+
 
     override fun observeDownloads(): Flow<List<Download>> =
         database.downloads().observeAll().map { rows -> rows.map { it.toModel() } }

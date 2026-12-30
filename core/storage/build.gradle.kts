@@ -10,6 +10,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:files"))
     implementation(libs.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
