@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_title">السحابة</string>
+    <string name="cloud_back">رجوع</string>
+    <string name="cloud_connect">تسجيل الدخول</string>
+    <string name="cloud_browse">استعراض الملفات</string>
+    <string name="cloud_disconnect">تسجيل الخروج</string>
+    <string name="cloud_download">تنزيل</string>
+    <string name="cloud_more">عرض المزيد</string>
+    <string name="cloud_ok">حسناً</string>
+    <string name="cloud_drive_note">وصول للقراءة فقط. يجب تسجيل نسخة التطبيق في Google Cloud Console.</string>
+    <string name="cloud_dropbox_note">أدخل مفتاح التطبيق (app key) من Dropbox App Console. عنوان إعادة التوجيه: %1$s</string>
+    <string name="cloud_app_key">مفتاح تطبيق Dropbox</string>
+    <string name="cloud_mega_note">غير مربوط. ملفات MEGA مشفرة من الطرف إلى الطرف وتحتاج إلى SDK الرسمي بلغة C++، وهو غير مضمّن في التطبيق. لا تُستخدم طرق غير رسمية.</string>
+    <string name="cloud_dropbox_connected">رُبط Dropbox.</string>
+    <string name="cloud_sign_in_failed">فشل تسجيل الدخول أو انتهت صلاحيته. سجّل الدخول مجدداً.</string>
+    <string name="cloud_network">تعذر الوصول إلى الخدمة.</string>
+    <string name="cloud_refused">رفضت الخدمة الطلب.</string>
+    <string name="cloud_bad_key">مفتاح التطبيق غير صالح.</string>
+    <string name="cloud_no_browser">لا يوجد متصفح.</string>
+    <string name="cloud_added">أُضيف إلى التنزيلات.</string>
+    <string name="cloud_rejected">لا يمكن تنزيل هذا الملف.</string>
+</resources>

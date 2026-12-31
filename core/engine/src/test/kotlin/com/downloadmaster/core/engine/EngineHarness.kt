@@ -34,13 +34,14 @@ class Harness(
     val settings: MutableStateFlow<AppSettings> = MutableStateFlow(AppSettings()),
     client: OkHttpClient = OkHttpClient(),
     config: EngineConfig = testConfig,
+    links: com.downloadmaster.core.common.LinkResolver? = null,
 ) {
     val network = FakeNetwork()
     val output = File(root, "done")
     val work = File(root, "parts")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val engine = DownloadEngine(
-        store, client, work, DirectoryPublisher { output }, network, settings, scope, config,
+        store, client, work, DirectoryPublisher { output }, network, settings, scope, config, links = links,
     )
 
     init {

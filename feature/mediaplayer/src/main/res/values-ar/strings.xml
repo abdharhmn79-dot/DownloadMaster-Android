@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_close">إغلاق</string>
+    <string name="player_speed">سرعة التشغيل</string>
+    <string name="player_subtitles">الترجمة</string>
+    <string name="player_playlist">قائمة التشغيل</string>
+    <string name="player_pip">صورة داخل صورة</string>
+    <string name="player_floating">نافذة عائمة</string>
+    <string name="player_brightness">السطوع %1$d%%</string>
+    <string name="player_volume">الصوت %1$d%%</string>
+    <string name="player_subtitle_file">اختيار ملف ترجمة (SRT أو VTT أو ASS)</string>
+    <string name="player_subtitles_on">تشغيل الترجمة</string>
+    <string name="player_subtitles_off">إيقاف الترجمة</string>
+    <string name="player_bad_subtitle">لا يمكن استخدام ملف الترجمة هذا.</string>
+    <string name="player_cannot_open">لا يمكن تشغيل هذا الملف.</string>
+    <string name="player_overlay_permission">اسمح بالعرض فوق التطبيقات الأخرى ثم اضغط الزر مجدداً.</string>
+</resources>

@@ -3,6 +3,18 @@ package com.downloadmaster.core.database
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** Phase 6 adds cloud downloads and playback positions. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE downloads ADD COLUMN source TEXT")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `playback_positions` (`uri` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                "`positionMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`uri`))",
+        )
+    }
+}
+
 /** Phase 4 adds the browser's tables. The SQL matches what Room generates for the entities. */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {

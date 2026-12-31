@@ -17,8 +17,9 @@ import androidx.room.RoomDatabase
         PermissionEntity::class,
         BrowserTabEntity::class,
         AdExceptionEntity::class,
+        PlaybackEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,4 +30,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun queues(): QueueDao
     abstract fun errors(): ErrorLogDao
     abstract fun browser(): BrowserDao
+    abstract fun playback(): PlaybackDao
 }

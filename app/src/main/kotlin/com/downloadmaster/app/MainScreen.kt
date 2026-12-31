@@ -29,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.downloadmaster.feature.browser.BrowserScreen
+import com.downloadmaster.feature.cloud.CloudScreen
 import com.downloadmaster.feature.downloads.DownloadsScreen
 import com.downloadmaster.feature.filemanager.FilesScreen
 import com.downloadmaster.feature.mediaplayer.FileOpener
@@ -41,6 +42,8 @@ private enum class Tab(val route: String, @StringRes val label: Int, val icon: I
     FILES("files", R.string.nav_files, Icons.Outlined.Folder),
     SETTINGS("settings", R.string.nav_settings, Icons.Outlined.Settings),
 }
+
+private const val CLOUD_ROUTE = "cloud"
 
 @Composable
 fun MainScreen() {
@@ -77,7 +80,11 @@ fun MainScreen() {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.HOME.route) {
-                HomeScreen(onDownloads = { open(Tab.DOWNLOADS) }, onBrowser = { open(Tab.BROWSER) })
+                HomeScreen(
+                    onDownloads = { open(Tab.DOWNLOADS) },
+                    onBrowser = { open(Tab.BROWSER) },
+                    onContinue = { FileOpener.open(context, it) },
+                )
             }
             composable(Tab.DOWNLOADS.route) {
                 DownloadsScreen(
@@ -100,9 +107,11 @@ fun MainScreen() {
                     onOpen = { FileOpener.open(context, it) },
                     requested = requestedFile,
                     onRequestHandled = { requestedFile = null },
+                    onOpenCloud = { navigation.navigate(CLOUD_ROUTE) },
                 )
             }
             composable(Tab.SETTINGS.route) { SettingsScreen() }
+            composable(CLOUD_ROUTE) { CloudScreen() }
         }
     }
 }

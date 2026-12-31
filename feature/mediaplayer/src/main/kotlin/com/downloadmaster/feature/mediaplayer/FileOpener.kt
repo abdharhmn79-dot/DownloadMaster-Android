@@ -8,13 +8,25 @@ import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import java.io.File
 
-/** Hands a downloaded file to an installed viewer or player. A Media3 player comes later. */
+/** Opens a file in the built-in player or an installed app. */
 object FileOpener {
     /** [location] is a file path or a document URI from a folder the user chose. */
     fun open(context: Context, location: String): Boolean {
-        if (!location.startsWith("content://")) return open(context, File(location))
+        if (!location.startsWith("content://")) {
+            val file = File(location)
+            // Video and audio play inside the app; other files go to an installed app.
+            if (file.exists() && PlayerLogic.isPlayable(file.name)) return play(context, location)
+            return open(context, file)
+        }
         val uri = Uri.parse(location)
-        return view(context, uri, context.contentResolver.getType(uri) ?: "*/*")
+        val type = context.contentResolver.getType(uri) ?: "*/*"
+        if (type.startsWith("video/") || type.startsWith("audio/")) return play(context, location)
+        return view(context, uri, type)
+    }
+
+    private fun play(context: Context, location: String): Boolean {
+        context.startActivity(PlayerActivity.intent(context, location))
+        return true
     }
 
     fun open(context: Context, file: File): Boolean {

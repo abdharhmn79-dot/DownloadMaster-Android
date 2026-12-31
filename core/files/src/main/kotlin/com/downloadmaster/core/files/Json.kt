@@ -1,7 +1,20 @@
 package com.downloadmaster.core.files
 
 /** A small JSON reader for package manifests: maps, lists, strings, numbers, booleans and null. */
-internal object Json {
+object Json {
+    /** Quotes [text] as a JSON string. */
+    fun quote(text: String): String = buildString {
+        append('"')
+        text.forEach { c ->
+            when {
+                c == '"' || c == '\\' -> append('\\').append(c)
+                c < ' ' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+                else -> append(c)
+            }
+        }
+        append('"')
+    }
+
     fun parse(text: String): Any? {
         val reader = Reader(text.removePrefix("\uFEFF"))
         val value = reader.value(0)

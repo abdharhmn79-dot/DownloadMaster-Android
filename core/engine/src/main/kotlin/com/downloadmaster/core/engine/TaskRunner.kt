@@ -4,6 +4,7 @@ import com.downloadmaster.core.common.Download
 import com.downloadmaster.core.common.DownloadError
 import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.EngineStore
+import com.downloadmaster.core.common.LinkResolver
 import com.downloadmaster.core.common.LiveStats
 import com.downloadmaster.core.common.MediaBlock
 import com.downloadmaster.core.common.StreamSpec
@@ -44,6 +45,7 @@ internal class TaskRunner(
     private val live: MutableStateFlow<Map<Long, LiveStats>>,
     private val config: EngineConfig,
     private val streams: StreamRunner,
+    private val links: LinkResolver?,
 ) {
     suspend fun run(id: Long, defaultConnections: Int) {
         try {
@@ -77,18 +79,43 @@ internal class TaskRunner(
             return
         }
         var restarts = 0
+        var refreshes = 0
+        var current = withLink(task)
         while (true) {
             try {
                 // A server that keeps breaking ranged requests gets a single connection.
                 val connections = if (restarts >= 2) 1 else task.connections.takeIf { it > 0 } ?: defaultConnections
-                attempt(task, connections, allowRanges = restarts < 2, trustValidators = restarts == 0)
+                attempt(current, connections, allowRanges = restarts < 2, trustValidators = restarts == 0)
                 return
             } catch (_: RemoteChanged) {
                 if (++restarts > 3) {
                     throw DownloadFailure(DownloadError.REMOTE_CHANGED, "The file keeps changing on the server")
                 }
                 task = store.find(id) ?: return
+                current = withLink(task)
+            } catch (failure: DownloadFailure) {
+                // A cloud link or token that expired mid-way is renewed; the parts are kept.
+                val expired = failure.error == DownloadError.LINK_EXPIRED || failure.error == DownloadError.AUTH_REQUIRED
+                if (task.source == null || !expired || ++refreshes > 2) throw failure
+                task = store.find(id) ?: return
+                current = withLink(task)
             }
+        }
+    }
+
+    /** The temporary address and token are used for this run only and never stored. */
+    private suspend fun withLink(task: Download): Download {
+        val source = task.source ?: return task
+        val resolver = links ?: throw DownloadFailure(DownloadError.UNSUPPORTED, "This cloud service is not available")
+        return try {
+            val link = retrying { resolver.resolve(source) }
+            task.copy(url = link.url, headers = link.headers)
+        } catch (failure: DownloadFailure) {
+            throw failure
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            throw DownloadFailure(DownloadError.AUTH_REQUIRED, error.message ?: "Sign in to the cloud account again")
         }
     }
 

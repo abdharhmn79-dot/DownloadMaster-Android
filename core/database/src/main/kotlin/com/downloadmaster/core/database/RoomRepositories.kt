@@ -63,6 +63,7 @@ class RoomDownloadRepository @Inject constructor(
                 ),
                 destination = download.options.destination,
                 stream = download.options.stream,
+                source = download.options.source,
             ),
         )
         val position = database.queues().nextPosition(DEFAULT_QUEUE_ID)
@@ -198,6 +199,7 @@ class RoomDownloadRepository @Inject constructor(
         stream = stream,
         partsDone = partsDone,
         partsTotal = partsTotal,
+        source = source,
     )
 }
 

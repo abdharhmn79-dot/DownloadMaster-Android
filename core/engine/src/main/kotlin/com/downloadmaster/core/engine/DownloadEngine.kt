@@ -6,6 +6,7 @@ import com.downloadmaster.core.common.DownloadController
 import com.downloadmaster.core.common.DownloadPriority
 import com.downloadmaster.core.common.DownloadStatus
 import com.downloadmaster.core.common.EngineStore
+import com.downloadmaster.core.common.LinkResolver
 import com.downloadmaster.core.common.LiveStats
 import com.downloadmaster.core.common.MediaAnalyzer
 import com.downloadmaster.core.common.WebTextFetcher
@@ -46,6 +47,7 @@ class DownloadEngine(
     private val scope: CoroutineScope,
     config: EngineConfig = EngineConfig(),
     muxer: TrackMuxer? = null,
+    links: LinkResolver? = null,
 ) : DownloadController {
     private val parts = PartFiles(workDirectory)
     private val liveState = MutableStateFlow<Map<Long, LiveStats>>(emptyMap())
@@ -59,6 +61,7 @@ class DownloadEngine(
     private val runner = TaskRunner(
         store, http, parts, publisher, network, liveState, config,
         StreamRunner(store, http, resolver, parts, publisher, muxer, liveState, config),
+        links,
     )
 
     private val mutex = Mutex()

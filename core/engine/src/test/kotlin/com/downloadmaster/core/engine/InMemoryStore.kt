@@ -59,7 +59,7 @@ class InMemoryStore(private val file: File? = null) : EngineStore {
             if (options.startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
             FileCategory.of(download.fileName), id,
             nameFixed = download.nameFixed, priority = options.priority, connections = options.connections,
-            headers = options.headers, destination = options.destination, stream = options.stream,
+            headers = options.headers, destination = options.destination, stream = options.stream, source = options.source,
         )
         persist()
         id

@@ -120,6 +120,12 @@ interface SettingsDao {
 
     @Upsert
     suspend fun put(setting: SettingEntity)
+
+    @Query("SELECT value FROM user_settings WHERE `key` = :key")
+    suspend fun value(key: String): String?
+
+    @Query("DELETE FROM user_settings WHERE `key` = :key")
+    suspend fun delete(key: String)
 }
 
 @Dao

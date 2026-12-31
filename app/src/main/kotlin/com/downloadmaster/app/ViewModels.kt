@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.downloadmaster.core.common.DownloadRepository
 import com.downloadmaster.core.common.DownloadStatus
+import com.downloadmaster.core.common.PlaybackRepository
 import com.downloadmaster.core.common.SettingsRepository
 import com.downloadmaster.core.common.ThemeMode
 import com.downloadmaster.core.storage.DownloadStorage
 import com.downloadmaster.core.storage.StorageUsage
+import com.downloadmaster.feature.mediaplayer.PlayerLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +33,13 @@ data class DownloadCounts(val unfinished: Int = 0, val completed: Int = 0)
 class HomeViewModel @Inject constructor(
     repository: DownloadRepository,
     private val storage: DownloadStorage,
+    playback: PlaybackRepository,
 ) : ViewModel() {
+    /** Videos and audio stopped partway through. */
+    val unfinished = playback.recent
+        .map { list -> list.filter { PlayerLogic.resumeAt(it.positionMs, it.durationMs) > 0 }.take(3) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val counts = repository.observeDownloads()
         .map { items ->
             val completed = items.count { it.status == DownloadStatus.COMPLETED }

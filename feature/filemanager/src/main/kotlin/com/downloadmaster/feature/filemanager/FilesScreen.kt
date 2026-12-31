@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
@@ -74,6 +75,7 @@ fun FilesScreen(
     modifier: Modifier = Modifier,
     requested: String? = null,
     onRequestHandled: () -> Unit = {},
+    onOpenCloud: () -> Unit = {},
     viewModel: FilesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -161,7 +163,7 @@ fun FilesScreen(
             }
 
             when {
-                !inside -> Home(state, viewModel, onAdd = { pickFolder.launch(null) })
+                !inside -> Home(state, viewModel, onOpenCloud, onAdd = { pickFolder.launch(null) })
                 state.visible.isEmpty() -> EmptyState(
                     Icons.Outlined.Folder,
                     stringResource(R.string.files_empty_title),
@@ -190,9 +192,16 @@ fun FilesScreen(
 }
 
 @Composable
-private fun Home(state: FilesState, viewModel: FilesViewModel, onAdd: () -> Unit) {
+private fun Home(state: FilesState, viewModel: FilesViewModel, onOpenCloud: () -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
     LazyColumn {
+        item {
+            ListItem(
+                leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.files_cloud)) },
+                modifier = Modifier.clickable(onClick = onOpenCloud),
+            )
+        }
         items(FileCategory.entries) { category ->
             val files = state.categories[category].orEmpty()
             ListItem(

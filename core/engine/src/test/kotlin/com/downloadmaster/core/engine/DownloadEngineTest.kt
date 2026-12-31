@@ -410,6 +410,32 @@ class DownloadEngineTest {
         assertFalse(File(path).exists())
     }
 
+    @Test fun cloudLinksAreResolvedAndRenewedWhenTheTokenExpires() = runBlocking {
+        val resource = server.add("/cloud", Resource(2 * MB, require = mapOf("Authorization" to "Bearer t1"), delayMillis = 8))
+        var issued = 0
+        val resolver = object : com.downloadmaster.core.common.LinkResolver {
+            override suspend fun resolve(source: String): com.downloadmaster.core.common.ResolvedLink {
+                assertEquals("test:file", source)
+                return com.downloadmaster.core.common.ResolvedLink(
+                    server.url("/cloud"), mapOf("Authorization" to "Bearer t${++issued}"),
+                )
+            }
+        }
+        val h = Harness(folder.newFolder(), links = resolver).also { harnesses += it }
+        val id = h.add("https://cloud.invalid/file", "c.bin", DownloadOptions(connections = 4, source = "test:file"))
+        h.awaitBytes(id, 200_000)
+        h.engine.pause(id)
+        // The first token is no longer accepted.
+        resource.require = mapOf("Authorization" to "Bearer t3")
+        resource.delayMillis = 0
+        h.engine.resume(id)
+        val done = h.finish(id)
+        assertContent(done.finalPath, 2 * MB)
+        assertEquals(3, issued)
+        assertTrue("temporary credentials are not stored", done.headers.isEmpty())
+        assertEquals("https://cloud.invalid/file", done.url)
+    }
+
     @Test fun redirectToTorrentIsRefused() = runBlocking {
         server.redirects["/go"] = "/file.torrent" to null
         val h = harness()

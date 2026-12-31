@@ -76,6 +76,8 @@ data class Download(
     val stream: String? = null,
     val partsDone: Int = 0,
     val partsTotal: Int = 0,
+    /** Set for cloud files; the engine asks a [LinkResolver] for a fresh link on every run. */
+    val source: String? = null,
 ) : Serializable {
     val progress: Float
         get() = when {
@@ -116,6 +118,7 @@ data class DownloadOptions(
     val priority: DownloadPriority = DownloadPriority.NORMAL,
     val startPaused: Boolean = false,
     val stream: String? = null,
+    val source: String? = null,
 )
 
 data class NewDownload(

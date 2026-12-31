@@ -30,10 +30,11 @@ The APK is written to `app/build/outputs/apk/debug/`.
 | `:feature:videograbber` | Page media detection and the grabber screen |
 | `:core:files` | File operations, search, ZIP/RAR, split-package reading (plain Kotlin, tested) |
 | `:feature:filemanager` | File manager, categories, archives, APK inspection and installation |
-| `:feature:mediaplayer` | Opens files in an installed app |
+| `:core:cloud` | Google Drive and Dropbox API clients, Dropbox PKCE (plain Kotlin, tested) |
+| `:feature:mediaplayer` | Media3 player, background playback, PiP, floating window |
 | `:feature:scheduler` | Daily maintenance with WorkManager |
 | `:feature:settings` | Theme, language, download preferences |
-| `:feature:cloud` | Provider contract only |
+| `:feature:cloud` | Cloud sign-in and file browsing |
 
 ## Engine tests
 ```
@@ -43,10 +44,23 @@ The tests run a real HTTP/HTTPS server on localhost, including a killed-process 
 The media tests generate HLS and DASH streams with `ffmpeg` and decode the results;
 they are skipped when `ffmpeg` and `ffprobe` are not installed.
 
+## Signing
+Google sign-in and in-place updates need the same signing key on every build.
+```
+keytool -genkeypair -keystore signing.jks -storetype PKCS12 -alias dm -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 signing.jks
+```
+Add repository secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`,
+`SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Never commit the keystore.
+
+## Cloud accounts
+- Google Drive: in Google Cloud Console enable the Drive API, set up the consent screen
+  (add yourself as a test user) and create an Android OAuth client with the package name
+  `com.downloadmaster.app` and the SHA-1 from `keytool -list -v -keystore signing.jks`.
+  `drive.readonly` is a restricted scope: publishing to others requires Google's verification.
+- Dropbox: create an app with scopes `files.metadata.read` and `files.content.read`, add the
+  redirect URI `downloadmaster://oauth/dropbox`, and enter its app key in the Cloud screen.
+- MEGA: not integrated.
+
 ## Status
-Phase 5 (file manager and APK manager).
-- RAR extraction covers RAR4; RAR5 and password-protected archives are not supported.
-- junrar is under the UnRar licence: it may not be used to create RAR archives.
-- XAPK game data (OBB) is not installed.
-- Long copies are not run in a foreground service; keep the app open.
-- `QUERY_ALL_PACKAGES` is used to compare signatures; Google Play restricts that permission.
+Phase 6 (player and cloud). Cloud services have only been tested against a local fake server.

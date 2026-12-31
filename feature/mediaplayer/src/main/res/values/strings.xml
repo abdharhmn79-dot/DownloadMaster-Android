@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_close">Close</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_playlist">Playlist</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_floating">Floating window</string>
+    <string name="player_brightness">Brightness %1$d%%</string>
+    <string name="player_volume">Volume %1$d%%</string>
+    <string name="player_subtitle_file">Choose a subtitle file (SRT, VTT, ASS)</string>
+    <string name="player_subtitles_on">Turn subtitles on</string>
+    <string name="player_subtitles_off">Turn subtitles off</string>
+    <string name="player_bad_subtitle">This subtitle file cannot be used.</string>
+    <string name="player_cannot_open">This file cannot be played.</string>
+    <string name="player_overlay_permission">Allow display over other apps, then press the button again.</string>
+</resources>

@@ -11,4 +11,5 @@
     <string name="home_storage">المتاح %1$s من %2$s</string>
     <string name="home_add">إدارة التنزيلات</string>
     <string name="home_browse">فتح المتصفح</string>
+    <string name="home_continue">متابعة المشاهدة</string>
 </resources>

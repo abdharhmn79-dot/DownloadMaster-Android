@@ -34,6 +34,7 @@ data class DownloadEntity(
     val stream: String? = null,
     @ColumnInfo(defaultValue = "0") val partsDone: Int = 0,
     @ColumnInfo(defaultValue = "0") val partsTotal: Int = 0,
+    val source: String? = null,
 )
 
 @Entity(

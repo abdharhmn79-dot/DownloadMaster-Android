@@ -3,6 +3,7 @@ package com.downloadmaster.core.background
 import android.content.Context
 import com.downloadmaster.core.common.DownloadController
 import com.downloadmaster.core.common.EngineStore
+import com.downloadmaster.core.common.LinkResolver
 import com.downloadmaster.core.common.MediaAnalyzer
 import com.downloadmaster.core.common.SettingsRepository
 import com.downloadmaster.core.common.WebTextFetcher
@@ -55,6 +56,7 @@ object EngineModule {
         network: NetworkMonitor,
         settings: SettingsRepository,
         muxer: TrackMuxer,
+        links: LinkResolver,
     ): DownloadEngine = DownloadEngine(
         store = store,
         client = client,
@@ -64,6 +66,7 @@ object EngineModule {
         settings = settings.settings,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         muxer = muxer,
+        links = links,
     )
 
     @Provides

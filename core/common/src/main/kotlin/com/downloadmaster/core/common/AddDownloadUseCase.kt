@@ -29,7 +29,7 @@ class AddDownloadUseCase @Inject constructor(
         // Links that need cookies or authorization are probed by the engine, which protects those headers.
         // A pasted playlist or manifest link means "download the video", not the text file.
         val stream = options.stream ?: StreamSpec.forUrl(check.url)
-        val info: RemoteFileInfo? = if (options.headers.isNotEmpty() || stream != null) {
+        val info: RemoteFileInfo? = if (options.headers.isNotEmpty() || stream != null || options.source != null) {
             null
         } else {
             inspector.inspect(check.url).getOrElse { error ->

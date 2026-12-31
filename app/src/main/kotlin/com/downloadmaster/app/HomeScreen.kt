@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,12 +29,14 @@ import com.downloadmaster.core.designsystem.SegmentedBar
 fun HomeScreen(
     onDownloads: () -> Unit,
     onBrowser: () -> Unit,
+    onContinue: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val counts by viewModel.counts.collectAsStateWithLifecycle()
     val usage by viewModel.usage.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val unfinished by viewModel.unfinished.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refreshStorage() }
 
     Column(
@@ -58,6 +61,15 @@ fun HomeScreen(
                     Formatter.formatShortFileSize(context, it.totalBytes),
                 ),
             )
+        }
+        if (unfinished.isNotEmpty()) {
+            Text(stringResource(R.string.home_continue), style = MaterialTheme.typography.titleMedium)
+            unfinished.forEach { item ->
+                TextButton(onClick = { onContinue(item.uri) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(item.title, maxLines = 1)
+                }
+                SegmentedBar(item.positionMs.toFloat() / item.durationMs.coerceAtLeast(1))
+            }
         }
         Button(onClick = onDownloads, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Text(stringResource(R.string.home_add))

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_title">Cloud</string>
+    <string name="cloud_back">Back</string>
+    <string name="cloud_connect">Sign in</string>
+    <string name="cloud_browse">Browse files</string>
+    <string name="cloud_disconnect">Sign out</string>
+    <string name="cloud_download">Download</string>
+    <string name="cloud_more">Load more</string>
+    <string name="cloud_ok">OK</string>
+    <string name="cloud_drive_note">Read-only access. Your app build must be registered in Google Cloud Console.</string>
+    <string name="cloud_dropbox_note">Enter the app key from the Dropbox App Console. Redirect URI: %1$s</string>
+    <string name="cloud_app_key">Dropbox app key</string>
+    <string name="cloud_mega_note">Not connected. MEGA files are end-to-end encrypted and need the official C++ SDK, which is not built into this app. No unofficial method is used.</string>
+    <string name="cloud_dropbox_connected">Dropbox is connected.</string>
+    <string name="cloud_sign_in_failed">Sign-in failed or expired. Sign in again.</string>
+    <string name="cloud_network">The service cannot be reached.</string>
+    <string name="cloud_refused">The service refused the request.</string>
+    <string name="cloud_bad_key">That is not a valid app key.</string>
+    <string name="cloud_no_browser">No browser was found.</string>
+    <string name="cloud_added">Added to the downloads.</string>
+    <string name="cloud_rejected">This file cannot be downloaded.</string>
+</resources>

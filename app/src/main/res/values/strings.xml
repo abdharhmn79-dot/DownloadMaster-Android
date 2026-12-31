@@ -11,4 +11,5 @@
     <string name="home_storage">%1$s free of %2$s</string>
     <string name="home_add">Manage downloads</string>
     <string name="home_browse">Open the browser</string>
+    <string name="home_continue">Continue watching</string>
 </resources>

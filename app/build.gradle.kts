@@ -14,8 +14,19 @@ android {
         applicationId = "com.downloadmaster.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
+    }
+    signingConfigs {
+        // Set by CI or locally; the keystore itself is never part of the repository.
+        System.getenv("SIGNING_KEYSTORE_FILE")?.let { path ->
+            getByName("debug") {
+                storeFile = file(path)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
@@ -38,6 +49,8 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:engine"))
     implementation(project(":core:background"))
+    implementation(project(":core:cloud"))
+    implementation(project(":core:files"))
     implementation(project(":feature:downloads"))
     implementation(project(":feature:browser"))
     implementation(project(":feature:videograbber"))
