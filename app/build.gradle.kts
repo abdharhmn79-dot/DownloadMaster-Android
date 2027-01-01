@@ -18,20 +18,9 @@ android {
         versionName = "0.6.0"
     }
     signingConfigs {
-        // Set by CI or locally; the keystore itself is never part of the repository.
-        System.getenv("SIGNING_KEYSTORE_FILE")?.let { path ->
+        val sf = System.getenv("SIGNING_STORE_FILE") ?: System.getenv("SIGNING_KEYSTORE_FILE")
+        if (!sf.isNullOrBlank() && file(sf).exists()) {
             getByName("debug") {
-                storeFile = file(path)
-                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-            }
-        }
-    }
-    signingConfigs {
-        create("customDebug") {
-            val sf = System.getenv("SIGNING_STORE_FILE")
-            if (!sf.isNullOrBlank() && file(sf).exists()) {
                 storeFile = file(sf)
                 storePassword = System.getenv("SIGNING_STORE_PASSWORD")
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
