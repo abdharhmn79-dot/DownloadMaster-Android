@@ -28,6 +28,18 @@ android {
             }
         }
     }
+    signingConfigs {
+        create("customDebug") {
+            val sf = System.getenv("SIGNING_STORE_FILE")
+            if (!sf.isNullOrBlank() && file(sf).exists()) {
+                storeFile = file(sf)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
